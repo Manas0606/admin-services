@@ -1,0 +1,275 @@
+@echo off
+setlocal EnableExtensions DisableDelayedExpansion
+rem Oracle 26ai / MOSIP masterdata, fresh install or seed only.
+rem Edit these values only if your local Oracle setup is different.
+set "CONTAINER=oracle26ai"
+set "PDB_SERVICE=FREEPDB1"
+set "DOCKER_DB_PORT=1521"
+set "DB_HOST=127.0.0.1"
+set "DB_PORT=1522"
+set "NLS_LANG=.AL32UTF8"
+
+set "RESULT=1"
+set "WORK="
+set "REMOTE="
+set "REMOTE_CREATED="
+set "LOCAL_CREATED="
+pushd "%~dp0" || goto finish
+
+for %%F in (db.sql role_dbuser.sql ddl.sql grants.sql dml.sql) do (
+    if not exist "%%F" (
+        echo Missing %%F. Run this file from db_scripts\mosip_master.
+        goto cleanup
+    )
+)
+if not exist "ddl\master-app_detail.sql" (
+    echo Missing ddl directory.
+    goto cleanup
+)
+
+echo.
+echo MOSIP masterdata - Oracle 26ai
+echo 1. Local Oracle Docker container: %CONTAINER% / %PDB_SERVICE%
+echo 2. Windows SQL*Plus: %DB_HOST%:%DB_PORT% / %PDB_SERVICE%
+choice /C 12 /N /M "Select connection method [1/2]: "
+if errorlevel 3 goto cleanup
+if not errorlevel 1 goto cleanup
+if errorlevel 2 goto native
+set "METHOD=DOCKER"
+set "CONNECT=//127.0.0.1:%DOCKER_DB_PORT%/%PDB_SERVICE%"
+where docker.exe >nul 2>&1
+if errorlevel 1 (
+    echo Docker CLI not found. Start Docker or select Windows SQL*Plus.
+    goto cleanup
+)
+docker exec "%CONTAINER%" sqlplus -v
+if errorlevel 1 (
+    echo Oracle container is not running or SQL*Plus is unavailable.
+    echo Check: docker ps
+    goto cleanup
+)
+goto menu
+
+:native
+set "METHOD=NATIVE"
+set "CONNECT=//%DB_HOST%:%DB_PORT%/%PDB_SERVICE%"
+where sqlplus.exe >nul 2>&1
+if errorlevel 1 (
+    echo SQL*Plus not found on PATH. Use option 1 for local Docker Oracle.
+    goto cleanup
+)
+
+:menu
+echo.
+echo Target: %CONNECT%
+echo 1. Fresh install: create master/masteruser, create tables, grant access, insert data.
+echo 2. Users exist, schema empty: create tables, grant access, insert data.
+echo 3. All tables already exist: insert seed data only into empty seed tables.
+choice /C 123 /N /M "Select mode [1/2/3]: "
+if errorlevel 4 goto cleanup
+if not errorlevel 1 goto cleanup
+if errorlevel 3 goto seed
+if errorlevel 2 goto existing
+set "MODE=FRESH"
+goto confirm
+
+:existing
+set "MODE=EXISTING"
+goto confirm
+
+:seed
+set "MODE=SEED"
+
+:confirm
+echo.
+echo Mode: %MODE%
+echo No users or tables will be dropped. No existing data will be deleted.
+echo Oracle DDL commits automatically; if a step fails, inspect the database.
+choice /C YN /N /M "Proceed with the selected local PDB? [Y/N]: "
+if errorlevel 2 goto cleanup
+if not errorlevel 1 goto cleanup
+
+rem Prepare only temporary runner files; original SQL and CSVs are untouched.
+set "WORK=%TEMP%\mosip-master-%RANDOM%-%RANDOM%"
+if exist "%WORK%" (
+    echo Temporary directory already exists. Run again.
+    goto cleanup
+)
+mkdir "%WORK%" || goto cleanup
+set "LOCAL_CREATED=1"
+for %%F in (db.sql role_dbuser.sql ddl.sql grants.sql dml.sql) do (
+    copy /Y "%%F" "%WORK%\%%F" >nul
+    if errorlevel 1 goto cleanup
+)
+xcopy /E /I /Q /Y "ddl" "%WORK%\ddl" >nul
+if errorlevel 1 goto cleanup
+
+if "%MODE%"=="FRESH" call :make_system
+if errorlevel 1 goto cleanup
+call :make_owner
+if errorlevel 1 goto cleanup
+
+if "%METHOD%"=="NATIVE" goto run_native
+
+rem Copy scripts into a temporary directory inside the running Oracle container.
+set "REMOTE=/tmp/mosip-master-%RANDOM%-%RANDOM%"
+docker exec "%CONTAINER%" mkdir "%REMOTE%"
+if errorlevel 1 goto cleanup
+set "REMOTE_CREATED=1"
+docker cp "%WORK%\." "%CONTAINER%:%REMOTE%/"
+if errorlevel 1 goto cleanup
+docker exec "%CONTAINER%" test -f "%REMOTE%/owner.sql"
+if errorlevel 1 goto cleanup
+
+if not "%MODE%"=="FRESH" goto docker_owner
+echo.
+echo Log in as SYSTEM. Enter the new master and masteruser passwords when prompted.
+docker exec -it -e "NLS_LANG=.AL32UTF8" -w "%REMOTE%" "%CONTAINER%" sqlplus -L "SYSTEM@%CONNECT%" @system.sql
+if errorlevel 1 goto cleanup
+
+:docker_owner
+echo.
+echo Log in as the lowercase master schema owner using its password.
+docker exec -it -e "NLS_LANG=.AL32UTF8" -w "%REMOTE%" "%CONTAINER%" sqlplus -L "\"master\"@%CONNECT%" @owner.sql
+if errorlevel 1 goto cleanup
+goto success
+
+:run_native
+pushd "%WORK%" || goto cleanup
+if not "%MODE%"=="FRESH" goto native_owner
+echo.
+echo Log in as SYSTEM. Enter the new master and masteruser passwords when prompted.
+sqlplus -L "SYSTEM@%CONNECT%" @system.sql
+if errorlevel 1 goto native_failed
+
+:native_owner
+echo.
+echo Log in as the lowercase master schema owner using its password.
+sqlplus -L "\"master\"@%CONNECT%" @owner.sql
+if errorlevel 1 goto native_failed
+popd
+goto success
+
+:native_failed
+popd
+goto cleanup
+
+:success
+set "RESULT=0"
+echo.
+echo SUCCESS: masterdata table and seed checks passed.
+echo Expected: 63 application tables, 3 sequences, 1 materialized view, 2787 seed rows.
+goto cleanup
+
+:cleanup
+if defined REMOTE_CREATED docker exec "%CONTAINER%" rm -rf "%REMOTE%" >nul 2>&1
+if defined LOCAL_CREATED rmdir /S /Q "%WORK%" >nul 2>&1
+popd
+goto finish
+
+:finish
+if not "%RESULT%"=="0" (
+    echo.
+    echo Deployment stopped or cancelled. Review the messages above.
+    echo No automatic database cleanup was attempted.
+    echo Do not rerun DDL on a partially created schema or seed an already populated schema.
+)
+echo.
+pause
+exit /b %RESULT%
+
+:make_system
+set "SQL=%WORK%\system.sql"
+> "%SQL%" echo WHENEVER OSERROR EXIT FAILURE ROLLBACK
+>>"%SQL%" echo WHENEVER SQLERROR EXIT FAILURE ROLLBACK
+>>"%SQL%" echo SET ECHO OFF
+>>"%SQL%" echo SET VERIFY OFF
+>>"%SQL%" echo SET SERVEROUTPUT ON
+>>"%SQL%" echo DECLARE
+>>"%SQL%" echo   n NUMBER;
+>>"%SQL%" echo BEGIN
+>>"%SQL%" echo   IF SYS_CONTEXT^('USERENV','SESSION_USER'^) != 'SYSTEM' OR SYS_CONTEXT^('USERENV','CON_NAME'^) = 'CDB$ROOT' THEN
+>>"%SQL%" echo     RAISE_APPLICATION_ERROR^(-20001,'Connect as SYSTEM to the target PDB.'^);
+>>"%SQL%" echo   END IF;
+>>"%SQL%" echo   SELECT COUNT^(*^) INTO n FROM nls_database_parameters WHERE parameter='NLS_CHARACTERSET' AND value='AL32UTF8';
+>>"%SQL%" echo   IF n != 1 THEN RAISE_APPLICATION_ERROR^(-20002,'AL32UTF8 database character set required for original multilingual seed text.'^); END IF;
+>>"%SQL%" echo   SELECT COUNT^(*^) INTO n FROM all_users WHERE UPPER^(username^) IN ^('MASTER','MASTERUSER'^);
+>>"%SQL%" echo   IF n != 0 THEN RAISE_APPLICATION_ERROR^(-20003,'Existing master/masteruser detected. Use mode 2 or 3 if appropriate.'^); END IF;
+>>"%SQL%" echo END;
+>>"%SQL%" echo /
+>>"%SQL%" echo @db.sql
+>>"%SQL%" echo @role_dbuser.sql
+>>"%SQL%" echo EXIT SUCCESS
+if not exist "%SQL%" exit /b 1
+exit /b 0
+
+:make_owner
+set "SQL=%WORK%\owner.sql"
+> "%SQL%" echo WHENEVER OSERROR EXIT FAILURE ROLLBACK
+>>"%SQL%" echo WHENEVER SQLERROR EXIT FAILURE ROLLBACK
+>>"%SQL%" echo SET ECHO OFF
+>>"%SQL%" echo SET VERIFY OFF
+>>"%SQL%" echo SET DEFINE OFF
+>>"%SQL%" echo SET SERVEROUTPUT ON
+>>"%SQL%" echo DECLARE
+>>"%SQL%" echo   n NUMBER;
+>>"%SQL%" echo BEGIN
+>>"%SQL%" echo   IF SYS_CONTEXT^('USERENV','SESSION_USER'^) != 'master' OR SYS_CONTEXT^('USERENV','CON_NAME'^) = 'CDB$ROOT' THEN
+>>"%SQL%" echo     RAISE_APPLICATION_ERROR^(-20001,'Connect as lowercase master in the target PDB.'^);
+>>"%SQL%" echo   END IF;
+>>"%SQL%" echo   SELECT COUNT^(*^) INTO n FROM nls_database_parameters WHERE parameter='NLS_CHARACTERSET' AND value='AL32UTF8';
+>>"%SQL%" echo   IF n != 1 THEN RAISE_APPLICATION_ERROR^(-20002,'AL32UTF8 database character set required for original multilingual seed text.'^); END IF;
+if "%MODE%"=="SEED" goto owner_preflight_end
+>>"%SQL%" echo   SELECT COUNT^(*^) INTO n FROM all_users WHERE username='masteruser';
+>>"%SQL%" echo   IF n != 1 THEN RAISE_APPLICATION_ERROR^(-20003,'Create the lowercase masteruser first.'^); END IF;
+>>"%SQL%" echo   SELECT COUNT^(*^) INTO n FROM user_objects WHERE object_type IN ^('TABLE','VIEW','SEQUENCE','INDEX','MATERIALIZED VIEW'^);
+>>"%SQL%" echo   IF n != 0 THEN RAISE_APPLICATION_ERROR^(-20004,'Schema already contains objects. DDL not executed.'^); END IF;
+
+:owner_preflight_end
+>>"%SQL%" echo END;
+>>"%SQL%" echo /
+if "%MODE%"=="SEED" goto owner_verify
+>>"%SQL%" echo @ddl.sql
+>>"%SQL%" echo @grants.sql
+
+:owner_verify
+>>"%SQL%" echo DECLARE
+>>"%SQL%" echo   n NUMBER;
+>>"%SQL%" echo BEGIN
+>>"%SQL%" echo   SELECT COUNT^(*^) INTO n FROM user_tables WHERE table_name != 'mv_syncjob_max_times';
+>>"%SQL%" echo   IF n != 63 THEN RAISE_APPLICATION_ERROR^(-20005,'Expected 63 masterdata tables. Seed not executed.'^); END IF;
+>>"%SQL%" echo   SELECT COUNT^(*^) INTO n FROM user_sequences;
+>>"%SQL%" echo   IF n != 3 THEN RAISE_APPLICATION_ERROR^(-20006,'Expected 3 sequences. Seed not executed.'^); END IF;
+>>"%SQL%" echo   SELECT COUNT^(*^) INTO n FROM user_mviews WHERE mview_name='mv_syncjob_max_times';
+>>"%SQL%" echo   IF n != 1 THEN RAISE_APPLICATION_ERROR^(-20007,'Expected mv_syncjob_max_times. Seed not executed.'^); END IF;
+>>"%SQL%" echo   DBMS_OUTPUT.PUT_LINE^('Table, sequence and materialized view counts verified.'^);
+>>"%SQL%" echo END;
+>>"%SQL%" echo /
+>>"%SQL%" echo @dml.sql
+>>"%SQL%" echo DECLARE
+>>"%SQL%" echo   n NUMBER;
+>>"%SQL%" echo BEGIN
+>>"%SQL%" echo   SELECT SUM^(row_count^) INTO n FROM ^(
+>>"%SQL%" echo     SELECT COUNT^(*^) row_count FROM "master"."app_detail"
+>>"%SQL%" echo     UNION ALL SELECT COUNT^(*^) FROM "master"."authentication_method"
+>>"%SQL%" echo     UNION ALL SELECT COUNT^(*^) FROM "master"."biometric_type"
+>>"%SQL%" echo     UNION ALL SELECT COUNT^(*^) FROM "master"."module_detail"
+>>"%SQL%" echo     UNION ALL SELECT COUNT^(*^) FROM "master"."process_list"
+>>"%SQL%" echo     UNION ALL SELECT COUNT^(*^) FROM "master"."reason_category"
+>>"%SQL%" echo     UNION ALL SELECT COUNT^(*^) FROM "master"."role_list"
+>>"%SQL%" echo     UNION ALL SELECT COUNT^(*^) FROM "master"."template_file_format"
+>>"%SQL%" echo     UNION ALL SELECT COUNT^(*^) FROM "master"."template_type"
+>>"%SQL%" echo     UNION ALL SELECT COUNT^(*^) FROM "master"."sync_job_def"
+>>"%SQL%" echo     UNION ALL SELECT COUNT^(*^) FROM "master"."app_authentication_method"
+>>"%SQL%" echo     UNION ALL SELECT COUNT^(*^) FROM "master"."app_role_priority"
+>>"%SQL%" echo     UNION ALL SELECT COUNT^(*^) FROM "master"."biometric_attribute"
+>>"%SQL%" echo     UNION ALL SELECT COUNT^(*^) FROM "master"."screen_detail"
+>>"%SQL%" echo     UNION ALL SELECT COUNT^(*^) FROM "master"."screen_authorization"
+>>"%SQL%" echo   ^);
+>>"%SQL%" echo   IF n != 2787 THEN RAISE_APPLICATION_ERROR^(-20008,'Unexpected total seed count. Inspect committed data.'^); END IF;
+>>"%SQL%" echo   DBMS_OUTPUT.PUT_LINE^('Verified ' ^|^| n ^|^| ' seed rows.'^);
+>>"%SQL%" echo END;
+>>"%SQL%" echo /
+>>"%SQL%" echo EXIT SUCCESS
+if not exist "%SQL%" exit /b 1
+exit /b 0
