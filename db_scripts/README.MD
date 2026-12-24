@@ -6,7 +6,11 @@ mosip_hotlist schemas. Connect to an existing Oracle 26ai pluggable database
 
 ### Prerequisites
 
-- Oracle 26ai (native SQL BOOLEAN support); SQL Developer or SQL*Plus.
+- Oracle 26ai (native SQL BOOLEAN support); SQL Developer or SQL*Plus for DDL.
+- Masterdata seed load: Python 3 (standard library only), Oracle SQL*Plus and
+  SQL*Loader (sqlldr). For Windows, use the matching Instant Client Basic,
+  SQL*Plus and Tools packages in one directory on PATH. The Docker option
+  uses the SQL*Plus and SQL*Loader clients inside the Oracle container.
 - An existing PDB, e.g. local Oracle Free FREEPDB1, with an AL32UTF8 database
   character set, USERS and TEMP tablespaces, and an administrator connection as SYSTEM.
 - A fresh schema installation; no script automatically drops existing users or
@@ -21,10 +25,20 @@ In the respective schema directory, run the existing scripts in this order:
 3. Connect as the schema owner ("master" or "hotlist", case-sensitive).
 4. Run ddl.sql, then grants.sql. DDL includes the original individual SQL files
    via relative @@ paths; open the wrapper from the repository's schema directory.
-5. For master only, run dml.sql once against empty seed tables. The original
-   15 CSV files in dml/ are unchanged; the script inserts their 2,787 rows.
-   SQL errors stop the load and roll back uncommitted inserts. Seed data is
-   committed before the materialized-view refresh. Hotlist has no static seed DML.
+5. For master only, from the mosip_master directory run
+   `python3 load_csv.py --connect //host:port/service` (Windows: `py -3` instead
+   of `python3`). Enter the existing lowercase master password. As with
+   PostgreSQL COPY, the original CSV files in dml/ are read at deployment time.
+   The existing dml.sql contains their ordered file/column manifest and the
+   post-load materialized-view refresh; do not run it alone to load data.
+   The shared helper prepares temporary SQL*Loader control files (not checked
+   in), handles Boolean and timestamp conversion including CSV now(), and
+   verifies each table against its actual CSV row count. The original UTF-8
+   CSVs and all values are unchanged.
+   SQL*Loader commits during each load; a failed or interrupted run can leave
+   committed rows. No automatic truncation or cleanup is performed, and the
+   loader refuses to run against any populated seed table.
+   Hotlist has no static seed DML.
 
 ### Shell deployment
 
@@ -34,6 +48,9 @@ for a local Docker port mapping, service FREEPDB1). Keep SU_USER=SYSTEM.
 DML_FLAG=1 loads master seed data, and DML_FLAG=0 skips it.
 
 Run bash deploy.sh deploy.properties in the respective directory.
+On Windows, deploy.bat supports fresh installation, existing empty schema,
+and seed-only modes. It uses the same CSV loader and prompts again for the
+master password before loading. For direct remote Oracle, Docker is not needed.
 SQL*Plus is required. Set SU_USER_PWD, SCHEMA_PWD, and DBUSER_PWD in the
 environment or enter them at the hidden terminal prompts. Passwords are never
 stored in the properties file. The shell entry point does not accept double

@@ -15,7 +15,7 @@ set "REMOTE_CREATED="
 set "LOCAL_CREATED="
 pushd "%~dp0" || goto finish
 
-for %%F in (db.sql role_dbuser.sql ddl.sql grants.sql dml.sql) do (
+for %%F in (db.sql role_dbuser.sql ddl.sql grants.sql dml.sql load_csv.py) do (
     if not exist "%%F" (
         echo Missing %%F. Run this file from db_scripts\mosip_master.
         goto cleanup
@@ -27,6 +27,21 @@ if not exist "ddl\master-app_detail.sql" (
 )
 
 echo.
+rem Both connection methods read the existing PostgreSQL seed CSV files.
+set "PYTHON="
+py -3 --version >nul 2>&1
+if not errorlevel 1 set "PYTHON=py -3"
+if not defined PYTHON (
+    python --version >nul 2>&1
+    if not errorlevel 1 set "PYTHON=python"
+)
+if not defined PYTHON (
+    echo Python 3 is required for the shared CSV loader.
+    goto cleanup
+)
+%PYTHON% load_csv.py --check
+if errorlevel 1 goto cleanup
+
 echo MOSIP masterdata - Oracle 26ai
 echo 1. Direct Oracle - Windows SQL*Plus ^(enter host, port, and service^)
 echo 2. Local Oracle Docker container: %CONTAINER% / %PDB_SERVICE%
@@ -50,15 +65,27 @@ if errorlevel 1 (
     echo Check: docker ps
     goto cleanup
 )
+docker exec "%CONTAINER%" sh -c "command -v sqlldr"
+if errorlevel 1 (
+    echo SQL*Loader is unavailable in the Oracle container.
+    goto cleanup
+)
 goto menu
 
 :native
 set "METHOD=NATIVE"
 if exist "%SQLPLUS_HOME%\sqlplus.exe" set "PATH=%SQLPLUS_HOME%;%PATH%"
+for /D %%F in ("%SQLPLUS_HOME%\instantclient_*") do if exist "%%F\sqlplus.exe" set "PATH=%%F;%PATH%"
 where sqlplus.exe >nul 2>&1
 if errorlevel 1 (
     echo SQL*Plus not found. Install Oracle Instant Client Basic and SQL*Plus.
     echo Extract both packages into %SQLPLUS_HOME% or add sqlplus.exe to PATH.
+    goto cleanup
+)
+
+where sqlldr.exe >nul 2>&1
+if errorlevel 1 (
+    echo SQL*Loader not found. Extract the matching Oracle Instant Client Tools package into the same Instant Client directory as SQL*Plus.
     goto cleanup
 )
 
@@ -100,7 +127,7 @@ set "MODE=SEED"
 echo.
 echo Mode: %MODE%
 echo No users or tables will be dropped. No existing data will be deleted.
-echo Oracle DDL commits automatically; if a step fails, inspect the database.
+echo Oracle DDL and SQL*Loader commit during deployment; if a step fails, inspect the database.
 choice /C YN /N /M "Proceed with %CONNECT%? [Y/N]: "
 if errorlevel 2 goto cleanup
 if not errorlevel 1 goto cleanup
@@ -113,7 +140,7 @@ if exist "%WORK%" (
 )
 mkdir "%WORK%" || goto cleanup
 set "LOCAL_CREATED=1"
-for %%F in (db.sql role_dbuser.sql ddl.sql grants.sql dml.sql) do (
+for %%F in (db.sql role_dbuser.sql ddl.sql grants.sql) do (
     copy /Y "%%F" "%WORK%\%%F" >nul
     if errorlevel 1 goto cleanup
 )
@@ -148,7 +175,7 @@ echo.
 echo Log in as the lowercase master schema owner using its password.
 docker exec -it -e "NLS_LANG=.AL32UTF8" -w "%REMOTE%" "%CONTAINER%" sqlplus -L "\"master\"@%CONNECT%" @owner.sql
 if errorlevel 1 goto cleanup
-goto success
+goto load_seed
 
 :run_native
 pushd "%WORK%" || goto cleanup
@@ -164,6 +191,19 @@ echo Log in as the lowercase master schema owner using its password.
 sqlplus -L "\"master\"@%CONNECT%" @owner.sql
 if errorlevel 1 goto native_failed
 popd
+goto load_seed
+
+:load_seed
+echo.
+echo Load seed rows directly from the original CSV files using SQL*Loader.
+if "%METHOD%"=="DOCKER" goto docker_seed
+%PYTHON% load_csv.py --connect "%CONNECT%"
+if errorlevel 1 goto cleanup
+goto success
+
+:docker_seed
+%PYTHON% load_csv.py --connect "%CONNECT%" --container "%CONTAINER%"
+if errorlevel 1 goto cleanup
 goto success
 
 :native_failed
@@ -174,7 +214,8 @@ goto cleanup
 set "RESULT=0"
 echo.
 echo SUCCESS: masterdata table and seed checks passed.
-echo Expected: 63 application tables, 3 sequences, 1 materialized view, 2787 seed rows.
+echo Expected: 63 application tables, 3 sequences, 1 materialized view.
+echo Seed row counts verified against the CSV files.
 goto cleanup
 
 :cleanup
@@ -259,31 +300,6 @@ if "%MODE%"=="SEED" goto owner_verify
 >>"%SQL%" echo   SELECT COUNT^(*^) INTO n FROM user_mviews WHERE mview_name='mv_syncjob_max_times';
 >>"%SQL%" echo   IF n != 1 THEN RAISE_APPLICATION_ERROR^(-20007,'Expected mv_syncjob_max_times. Seed not executed.'^); END IF;
 >>"%SQL%" echo   DBMS_OUTPUT.PUT_LINE^('Table, sequence and materialized view counts verified.'^);
->>"%SQL%" echo END;
->>"%SQL%" echo /
->>"%SQL%" echo @dml.sql
->>"%SQL%" echo DECLARE
->>"%SQL%" echo   n NUMBER;
->>"%SQL%" echo BEGIN
->>"%SQL%" echo   SELECT SUM^(row_count^) INTO n FROM ^(
->>"%SQL%" echo     SELECT COUNT^(*^) row_count FROM "master"."app_detail"
->>"%SQL%" echo     UNION ALL SELECT COUNT^(*^) FROM "master"."authentication_method"
->>"%SQL%" echo     UNION ALL SELECT COUNT^(*^) FROM "master"."biometric_type"
->>"%SQL%" echo     UNION ALL SELECT COUNT^(*^) FROM "master"."module_detail"
->>"%SQL%" echo     UNION ALL SELECT COUNT^(*^) FROM "master"."process_list"
->>"%SQL%" echo     UNION ALL SELECT COUNT^(*^) FROM "master"."reason_category"
->>"%SQL%" echo     UNION ALL SELECT COUNT^(*^) FROM "master"."role_list"
->>"%SQL%" echo     UNION ALL SELECT COUNT^(*^) FROM "master"."template_file_format"
->>"%SQL%" echo     UNION ALL SELECT COUNT^(*^) FROM "master"."template_type"
->>"%SQL%" echo     UNION ALL SELECT COUNT^(*^) FROM "master"."sync_job_def"
->>"%SQL%" echo     UNION ALL SELECT COUNT^(*^) FROM "master"."app_authentication_method"
->>"%SQL%" echo     UNION ALL SELECT COUNT^(*^) FROM "master"."app_role_priority"
->>"%SQL%" echo     UNION ALL SELECT COUNT^(*^) FROM "master"."biometric_attribute"
->>"%SQL%" echo     UNION ALL SELECT COUNT^(*^) FROM "master"."screen_detail"
->>"%SQL%" echo     UNION ALL SELECT COUNT^(*^) FROM "master"."screen_authorization"
->>"%SQL%" echo   ^);
->>"%SQL%" echo   IF n != 2787 THEN RAISE_APPLICATION_ERROR^(-20008,'Unexpected total seed count. Inspect committed data.'^); END IF;
->>"%SQL%" echo   DBMS_OUTPUT.PUT_LINE^('Verified ' ^|^| n ^|^| ' seed rows.'^);
 >>"%SQL%" echo END;
 >>"%SQL%" echo /
 >>"%SQL%" echo EXIT SUCCESS

@@ -34,6 +34,11 @@ for key in SU_USER_PWD SCHEMA_PWD DBUSER_PWD; do
 done
 
 cd "$(dirname "${BASH_SOURCE[0]}")"
+if [[ "${DML_FLAG:-1}" == 1 ]]; then
+    command -v python3 >/dev/null || { echo "Python 3 is required for seed loading." >&2; exit 1; }
+    command -v sqlldr >/dev/null || { echo "Oracle SQL*Loader is required for seed loading." >&2; exit 1; }
+    python3 load_csv.py --check
+fi
 connect="//${DB_SERVERIP}:${DB_PORT}/${DEFAULT_DB_NAME}"
 export NLS_LANG=.AL32UTF8
 
@@ -54,8 +59,9 @@ CONNECT "master"/"$SCHEMA_PWD"@$connect
 @ddl.sql
 @grants.sql
 SQL
-if [[ "${DML_FLAG:-1}" == 1 ]]; then
-    printf '%s\n' '@dml.sql'
-fi
 printf '%s\n' 'EXIT SUCCESS'
 } | sqlplus -L -S /nolog
+
+if [[ "${DML_FLAG:-1}" == 1 ]]; then
+    SCHEMA_PWD="$SCHEMA_PWD" python3 load_csv.py --connect "$connect"
+fi
