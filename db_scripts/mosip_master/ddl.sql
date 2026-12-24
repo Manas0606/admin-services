@@ -1,6 +1,14 @@
-WHENEVER SQLERROR EXIT SQL.SQLCODE
+WHENEVER SQLERROR EXIT FAILURE ROLLBACK
 SET SQLBLANKLINES ON
 SET DEFINE OFF
+
+-- Run as the schema owner in the target PDB.
+BEGIN
+  IF SYS_CONTEXT('USERENV','SESSION_USER') <> 'master' THEN
+    RAISE_APPLICATION_ERROR(-20001,'Connect as master in the target PDB.');
+  END IF;
+END;
+/
 
 @@ddl/master-app_authentication_method.sql
 @@ddl/master-app_detail.sql
