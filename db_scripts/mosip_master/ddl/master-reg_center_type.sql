@@ -12,7 +12,7 @@ CREATE TABLE "master"."reg_center_type"(
 	"cr_dtimes" TIMESTAMP(6) NOT NULL,
 	"upd_by" VARCHAR2(256 CHAR),
 	"upd_dtimes" TIMESTAMP(6),
-	"is_deleted" boolean NOT NULL DEFAULT FALSE,
+	"is_deleted" boolean DEFAULT FALSE NOT NULL,
 	"del_dtimes" TIMESTAMP(6),
 	CONSTRAINT "pk_cntrtyp_id" PRIMARY KEY ("code","lang_code")
 
