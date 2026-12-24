@@ -20,7 +20,11 @@ CREATE TABLE "master"."app_role_priority"(
 );
 
 -- indexes section -------------------------------------------------
-create unique index "master"."uk_roleprt_id" on "master"."app_role_priority" ("app_id", "process_id", "priority") ;
+-- PostgreSQL permits repeated NULL priority values in this unique key.
+create unique index "master"."uk_roleprt_id" on "master"."app_role_priority"
+    (CASE WHEN "priority" IS NOT NULL THEN "app_id" END,
+     CASE WHEN "priority" IS NOT NULL THEN "process_id" END,
+     CASE WHEN "priority" IS NOT NULL THEN "priority" END);
 
 -- ddl-end --
 COMMENT ON TABLE "master"."app_role_priority" IS 'Application Role Priority : Defines role priority for each application and processes for application user.';

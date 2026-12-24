@@ -51,10 +51,15 @@ quotes, ampersands, or line breaks in passwords because of SQL*Plus substitution
   mappings include range checks. Oracle treats empty strings as NULL.
 - Oracle has no PostgreSQL-style partial index, MATCH FULL syntax, or schema
   TRUNCATE privilege. Function-based indexes preserve conditional uniqueness
-  and nullable zone hierarchy uniqueness. Duplicate equivalent indexes are
-  not recreated. MATCH FULL is redundant for the affected NOT NULL keys.
-- Grants are per object; sequence SELECT and materialized-view SELECT are
-  granted explicitly. Do not use DROP ANY TABLE to emulate TRUNCATE.
+  and PostgreSQL NULL-distinct uniqueness for nullable composite keys.
+  Duplicate equivalent indexes are not recreated. MATCH FULL is redundant
+  for the affected NOT NULL keys.
+- Masterdata CRUD uses Oracle 26ai schema-level grants for current and future
+  tables, matching the PostgreSQL schema-wide approach. REFERENCES remains an
+  object privilege and is granted to existing application tables in a loop.
+  For new tables, rerun grants.sql if REFERENCES is required. Sequence SELECT
+  and materialized-view SELECT remain explicit. Hotlist retains object-level
+  grants. Do not use DROP ANY TABLE to emulate TRUNCATE.
 - drop_db.sql and drop_role.sql are inspection-only with commented destructive
   statements. Do not uncomment or run those statements on a shared database.
 - Java code, entities, repositories, services, CSVs, and spreadsheet sources

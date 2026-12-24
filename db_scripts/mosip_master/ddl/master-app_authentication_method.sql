@@ -21,7 +21,12 @@ CREATE TABLE "master"."app_authentication_method"(
 );
 
  -- indexes section -------------------------------------------------
-create unique index "master"."uk_appauthm_id" on "master"."app_authentication_method" ("app_id", "process_id", "role_code", "method_seq") ;
+-- PostgreSQL permits repeated NULL method_seq values in this unique key.
+create unique index "master"."uk_appauthm_id" on "master"."app_authentication_method"
+    (CASE WHEN "method_seq" IS NOT NULL THEN "app_id" END,
+     CASE WHEN "method_seq" IS NOT NULL THEN "process_id" END,
+     CASE WHEN "method_seq" IS NOT NULL THEN "role_code" END,
+     CASE WHEN "method_seq" IS NOT NULL THEN "method_seq" END);
 
 -- ddl-end --
 COMMENT ON TABLE "master"."app_authentication_method" IS 'App Authentication Method : Store List of application, process, role and their user authentication methods mapped with sequence.';
