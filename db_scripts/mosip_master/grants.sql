@@ -7,69 +7,29 @@ BEGIN
   END IF;
 END;
 /
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."app_authentication_method" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."app_detail" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."app_role_priority" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."authentication_method" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."authentication_type" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."applicant_valid_document" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."biometric_attribute" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."biometric_type" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."blocklisted_words" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."device_master" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."device_master_h" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."device_spec" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."device_type" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."doc_category" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."doc_type" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."language" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."location" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."loc_holiday" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."machine_master" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."machine_master_h" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."machine_spec" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."machine_type" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."mid_seq" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."module_detail" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."process_list" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."rcid_seq" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."reason_category" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."reason_list" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."registration_center" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."registration_center_h" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."reg_center_type" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."role_list" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."screen_authorization" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."screen_detail" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."template_type" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."template_file_format" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."template" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."title" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."tspid_seq" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."user_detail" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."user_detail_h" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."valid_document" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."zone" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."zone_user" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."zone_user_h" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."daysofweek_list" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."reg_working_nonworking" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."reg_exceptional_holiday" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."loc_hierarchy_list" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."dynamic_field" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."identity_schema" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."bulkupload_transaction" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."sync_job_def" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."batch_job_instance" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."batch_job_execution" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."batch_job_execution_params" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."batch_step_execution" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."batch_step_execution_context" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."batch_job_execution_context" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."ui_spec" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."ca_cert_store" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."permitted_local_config" TO "masteruser";
-GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON "master"."applicant_login_detail" TO "masteruser";
+-- Oracle 26ai schema privileges cover current and future tables in master.
+GRANT SELECT ANY TABLE, INSERT ANY TABLE, UPDATE ANY TABLE, DELETE ANY TABLE
+    ON SCHEMA "master" TO "masteruser";
+
+-- REFERENCES is an object privilege; apply it to all existing application tables.
+-- Do not grant REFERENCES on materialized-view backing tables.
+BEGIN
+  FOR t IN (
+    SELECT table_name
+    FROM user_tables
+    WHERE table_name NOT IN (SELECT mview_name FROM user_mviews)
+      AND nested = 'NO'
+      AND secondary = 'N'
+    ORDER BY table_name
+  ) LOOP
+    EXECUTE IMMEDIATE 'GRANT REFERENCES ON "master".'
+      || DBMS_ASSERT.ENQUOTE_NAME(t.table_name, FALSE)
+      || ' TO "masteruser"';
+  END LOOP;
+END;
+/
+
+-- Retain the existing sequence and materialized-view access.
 GRANT SELECT ON "master"."batch_step_execution_seq" TO "masteruser";
 GRANT SELECT ON "master"."batch_job_execution_seq" TO "masteruser";
 GRANT SELECT ON "master"."batch_job_seq" TO "masteruser";
