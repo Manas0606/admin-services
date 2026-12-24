@@ -35,12 +35,20 @@ done
 
 cd "$(dirname "${BASH_SOURCE[0]}")"
 if [[ "${DML_FLAG:-1}" == 1 ]]; then
-    command -v python3 >/dev/null || { echo "Python 3 is required for seed loading." >&2; exit 1; }
     command -v sqlldr >/dev/null || { echo "Oracle SQL*Loader is required for seed loading." >&2; exit 1; }
-    python3 load_csv.py --check
 fi
 connect="//${DB_SERVERIP}:${DB_PORT}/${DEFAULT_DB_NAME}"
-export NLS_LANG=.AL32UTF8
+export NLS_LANG=AMERICAN_AMERICA.AL32UTF8
+
+# Keep generated control files, logs and CSV copies outside the repository.
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+cp db.sql role_dbuser.sql ddl.sql grants.sql dml.sql "$work/"
+cp -R ddl "$work/"
+if [[ "${DML_FLAG:-1}" == 1 ]]; then
+    cp -R dml "$work/"
+fi
+cd "$work"
 
 {
 cat <<SQL
@@ -59,9 +67,44 @@ CONNECT "master"/"$SCHEMA_PWD"@$connect
 @ddl.sql
 @grants.sql
 SQL
+if [[ "${DML_FLAG:-1}" == 1 ]]; then
+    printf '%s\n' '@dml.sql'
+fi
 printf '%s\n' 'EXIT SUCCESS'
 } | sqlplus -L -S /nolog
 
 if [[ "${DML_FLAG:-1}" == 1 ]]; then
-    SCHEMA_PWD="$SCHEMA_PWD" python3 load_csv.py --connect "$connect"
+    # Validate all original CSV headers before loading the first table.
+    entries=0
+    while IFS='|' read -r table columns; do
+        columns=${columns%$'\r'}
+        [[ "$table" =~ ^[a-z_]+$ && "$columns" =~ ^[A-Za-z_,]+$ ]] || { echo "Invalid seed manifest." >&2; exit 1; }
+        [[ -f "seed_$table.ctl" ]] || { echo "Missing control for $table" >&2; exit 1; }
+        IFS= read -r header < "dml/master-$table.csv"
+        header=${header#$'\xef\xbb\xbf'}
+        header=${header%$'\r'}
+        [[ "${header,,}" == "${columns,,}" ]] || { echo "Unexpected CSV header: $table" >&2; exit 1; }
+        ((entries+=1))
+    done < seed_manifest.lst
+    files=(dml/master-*.csv)
+    [[ "$entries" -gt 0 && "$entries" -eq "${#files[@]}" ]] || { echo "CSV manifest mismatch." >&2; exit 1; }
+
+    printf '%s\n' 'WHENEVER OSERROR EXIT FAILURE ROLLBACK' 'WHENEVER SQLERROR EXIT FAILURE ROLLBACK' 'SET SERVEROUTPUT ON' 'DECLARE n NUMBER;' 'BEGIN' > seed_verify.sql
+    total=0
+    while IFS='|' read -r table columns; do
+        echo "Loading master-$table.csv"
+        if ! sqlldr "userid=\"master\"@$connect" "control=seed_$table.ctl" "log=seed_$table.log" "bad=seed_$table.bad" skip=1 errors=0 direct=false <<< "$SCHEMA_PWD"; then
+            cat "seed_$table.log" >&2 || true
+            echo "Seed load stopped; earlier commits may remain." >&2
+            exit 1
+        fi
+        count=$(awk 'tolower($0) ~ /^[[:space:]]*[0-9]+[[:space:]]+rows?[[:space:]]+successfully loaded\./ {print $1}' "seed_$table.log")
+        [[ "$count" =~ ^[0-9]+$ ]] || { echo "Cannot verify SQL*Loader count for $table" >&2; exit 1; }
+        printf '  SELECT COUNT(*) INTO n FROM "master"."%s";\n' "$table" >> seed_verify.sql
+        printf "  IF n <> %s THEN RAISE_APPLICATION_ERROR(-20004,'Unexpected row count: %s'); END IF;\n" "$count" "$table" >> seed_verify.sql
+        total=$((total + count))
+    done < seed_manifest.lst
+    printf '%s\n' 'END;' '/' '@seed_finish.sql' 'EXIT FAILURE ROLLBACK' >> seed_verify.sql
+    sqlplus -L -S "\"master\"@$connect" @seed_verify.sql <<< "$SCHEMA_PWD"
+    echo "Verified $total CSV seed rows in $entries tables."
 fi

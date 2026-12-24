@@ -6,7 +6,7 @@ set "CONTAINER=oracle26ai"
 set "PDB_SERVICE=FREEPDB1"
 set "DOCKER_DB_PORT=1521"
 set "SQLPLUS_HOME=C:\oracle\instantclient"
-set "NLS_LANG=.AL32UTF8"
+set "NLS_LANG=AMERICAN_AMERICA.AL32UTF8"
 
 set "RESULT=1"
 set "WORK="
@@ -15,7 +15,7 @@ set "REMOTE_CREATED="
 set "LOCAL_CREATED="
 pushd "%~dp0" || goto finish
 
-for %%F in (db.sql role_dbuser.sql ddl.sql grants.sql dml.sql load_csv.py) do (
+for %%F in (db.sql role_dbuser.sql ddl.sql grants.sql dml.sql) do (
     if not exist "%%F" (
         echo Missing %%F. Run this file from db_scripts\mosip_master.
         goto cleanup
@@ -27,21 +27,6 @@ if not exist "ddl\master-app_detail.sql" (
 )
 
 echo.
-rem Both connection methods read the existing PostgreSQL seed CSV files.
-set "PYTHON="
-py -3 --version >nul 2>&1
-if not errorlevel 1 set "PYTHON=py -3"
-if not defined PYTHON (
-    python --version >nul 2>&1
-    if not errorlevel 1 set "PYTHON=python"
-)
-if not defined PYTHON (
-    echo Python 3 is required for the shared CSV loader.
-    goto cleanup
-)
-%PYTHON% load_csv.py --check
-if errorlevel 1 goto cleanup
-
 echo MOSIP masterdata - Oracle 26ai
 echo 1. Direct Oracle - Windows SQL*Plus ^(enter host, port, and service^)
 echo 2. Local Oracle Docker container: %CONTAINER% / %PDB_SERVICE%
@@ -140,11 +125,13 @@ if exist "%WORK%" (
 )
 mkdir "%WORK%" || goto cleanup
 set "LOCAL_CREATED=1"
-for %%F in (db.sql role_dbuser.sql ddl.sql grants.sql) do (
+for %%F in (db.sql role_dbuser.sql ddl.sql grants.sql dml.sql) do (
     copy /Y "%%F" "%WORK%\%%F" >nul
     if errorlevel 1 goto cleanup
 )
 xcopy /E /I /Q /Y "ddl" "%WORK%\ddl" >nul
+if errorlevel 1 goto cleanup
+xcopy /E /I /Q /Y "dml" "%WORK%\dml" >nul
 if errorlevel 1 goto cleanup
 
 if "%MODE%"=="FRESH" call :make_system
@@ -196,13 +183,18 @@ goto load_seed
 :load_seed
 echo.
 echo Load seed rows directly from the original CSV files using SQL*Loader.
-if "%METHOD%"=="DOCKER" goto docker_seed
-%PYTHON% load_csv.py --connect "%CONNECT%"
-if errorlevel 1 goto cleanup
-goto success
-
-:docker_seed
-%PYTHON% load_csv.py --connect "%CONNECT%" --container "%CONTAINER%"
+powershell.exe -NoProfile -Command ^
+    "$ErrorActionPreference='Stop'; Set-Location -LiteralPath $env:WORK; $remote=($env:METHOD -eq 'DOCKER');" ^
+    "if($remote) { docker.exe cp ($env:CONTAINER+':'+$env:REMOTE+'/seed_manifest.lst') '.'; if($LASTEXITCODE -ne 0){throw 'Cannot retrieve seed manifest'} }" ^
+    "$entries=@(Get-Content -LiteralPath 'seed_manifest.lst' | Where-Object { $_.Trim() }); $files=@(Get-ChildItem -LiteralPath 'dml' -Filter 'master-*.csv'); if($entries.Count -eq 0 -or $entries.Count -ne $files.Count){throw 'CSV manifest mismatch'};" ^
+    "foreach($entry in $entries){ if($entry -notmatch '^([a-z_]+)\|([A-Za-z_,]+)$'){throw 'Invalid seed manifest'}; $table=$Matches[1]; $columns=$Matches[2]; $header=Get-Content -LiteralPath ('dml/master-'+$table+'.csv') -Encoding UTF8 -TotalCount 1; if($header -ine $columns){throw ('Unexpected CSV header: '+$table)}; if(-not $remote -and -not (Test-Path -LiteralPath ('seed_'+$table+'.ctl'))){throw ('Missing control file: '+$table)} }" ^
+    "$password=[System.Net.NetworkCredential]::new('',(Read-Host 'Enter master schema password' -AsSecureString)).Password; if(-not $password){throw 'Password required'}; $OutputEncoding=[System.Text.UTF8Encoding]::new($false); $q=[char]34; $user='\'+$q+'master\'+$q+'@'+$env:CONNECT;" ^
+    "function Invoke-Client($exe,$parameters){ if($remote){ $password | & docker.exe exec -i -e 'NLS_LANG=AMERICAN_AMERICA.AL32UTF8' -w $env:REMOTE $env:CONTAINER $exe @parameters } else { $password | & $exe @parameters }; if($LASTEXITCODE -ne 0){throw ($exe+' failed: '+$LASTEXITCODE)} }" ^
+    "function Read-LoadLog($table){$log='seed_'+$table+'.log'; if($remote){$output=& docker.exe exec $env:CONTAINER cat ($env:REMOTE+'/'+$log); if($LASTEXITCODE -ne 0){throw 'Cannot read loader log'}; return ($output -join [Environment]::NewLine)}; return (Get-Content -LiteralPath $log -Raw -Encoding UTF8)}" ^
+    "$verify=@('WHENEVER OSERROR EXIT FAILURE ROLLBACK','WHENEVER SQLERROR EXIT FAILURE ROLLBACK','SET SERVEROUTPUT ON','DECLARE n NUMBER;','BEGIN'); $total=0;" ^
+    "foreach($entry in $entries){ $table=($entry -split '\|')[0]; Write-Host ('Loading master-'+$table+'.csv'); try { Invoke-Client 'sqlldr' @(('userid='+$user),('control=seed_'+$table+'.ctl'),('log=seed_'+$table+'.log'),('bad=seed_'+$table+'.bad'),'skip=1','errors=0','direct=false') } catch { try { Write-Host (Read-LoadLog $table) } catch {}; throw }; $log=Read-LoadLog $table; $countMatches=[regex]::Matches($log,'(?im)^\s*(\d+)\s+Rows?\s+successfully loaded\.'); if($countMatches.Count -ne 1){throw ('Cannot verify SQL*Loader count for '+$table)}; $count=[int]$countMatches[0].Groups[1].Value; $total+=$count; $qualified=$q+'master'+$q+'.'+$q+$table+$q; $verify+=('  SELECT COUNT(*) INTO n FROM '+$qualified+';'); $verify+=('  IF n <> '+$count+' THEN RAISE_APPLICATION_ERROR(-20004,''Unexpected row count: '+$table+'''); END IF;') }" ^
+    "$verify+=@('END;','/','@seed_finish.sql','EXIT FAILURE ROLLBACK'); Set-Content -LiteralPath 'seed_verify.sql' -Value $verify -Encoding Ascii; if($remote){docker.exe cp 'seed_verify.sql' ($env:CONTAINER+':'+$env:REMOTE+'/seed_verify.sql'); if($LASTEXITCODE -ne 0){throw 'Cannot copy verification script'}};" ^
+    "Invoke-Client 'sqlplus' @('-L','-S',$user,'@seed_verify.sql'); Write-Host ('Verified '+$total+' CSV seed rows in '+$entries.Count+' tables.'); exit 0"
 if errorlevel 1 goto cleanup
 goto success
 
@@ -302,6 +294,7 @@ if "%MODE%"=="SEED" goto owner_verify
 >>"%SQL%" echo   DBMS_OUTPUT.PUT_LINE^('Table, sequence and materialized view counts verified.'^);
 >>"%SQL%" echo END;
 >>"%SQL%" echo /
+>>"%SQL%" echo @dml.sql
 >>"%SQL%" echo EXIT SUCCESS
 if not exist "%SQL%" exit /b 1
 exit /b 0
