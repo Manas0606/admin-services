@@ -1,17 +1,21 @@
-CREATE DATABASE mosip_hotlist
-	ENCODING = 'UTF8' 
-	LC_COLLATE = 'en_US.UTF-8' 
-	LC_CTYPE = 'en_US.UTF-8' 
-	TABLESPACE = pg_default 
-	OWNER = postgres
-	TEMPLATE  = template0;
-
-COMMENT ON DATABASE mosip_hotlist IS 'Hotlist data related logs and the data is stored in this database';
-
-\c mosip_hotlist postgres
-
-DROP SCHEMA IF EXISTS hotlist CASCADE;
-CREATE SCHEMA hotlist;
-ALTER SCHEMA hotlist OWNER TO postgres;
-ALTER DATABASE mosip_hotlist SET search_path TO hotlist,pg_catalog,public;
-
+-- Run as SYSTEM in the target PDB (Oracle users own schemas).
+SET DEFINE ON
+SET VERIFY OFF
+WHENEVER SQLERROR EXIT FAILURE ROLLBACK
+DECLARE
+  existing_user NUMBER;
+BEGIN
+  IF SYS_CONTEXT('USERENV','CON_NAME') = 'CDB$ROOT'
+      OR SYS_CONTEXT('USERENV','SESSION_USER') <> 'SYSTEM' THEN
+    RAISE_APPLICATION_ERROR(-20001,'Connect as SYSTEM in the target PDB.');
+  END IF;
+  SELECT COUNT(*) INTO existing_user FROM all_users WHERE UPPER(username) = 'HOTLIST';
+  IF existing_user <> 0 THEN
+    RAISE_APPLICATION_ERROR(-20002,'User hotlist already exists; no user dropped or recreated.');
+  END IF;
+END;
+/
+ACCEPT owner_password CHAR PROMPT 'Enter password for hotlist: ' HIDE
+CREATE USER "hotlist" IDENTIFIED BY "&owner_password" DEFAULT TABLESPACE USERS TEMPORARY TABLESPACE TEMP QUOTA UNLIMITED ON USERS;
+UNDEFINE owner_password
+GRANT CREATE SESSION, CREATE TABLE TO "hotlist";

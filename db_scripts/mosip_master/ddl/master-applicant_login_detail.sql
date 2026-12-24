@@ -17,38 +17,38 @@
 
 -- DROP TABLE master.applicant_login_detail;
 
-CREATE TABLE master.applicant_login_detail (
-	id varchar(64) NOT NULL,
-	usr_id varchar(64) NOT NULL,
-	login_date timestamp NULL,
-	is_active bool NOT NULL,
-	cr_by varchar(256) NOT NULL,
-	cr_dtimes timestamp NOT NULL,
-	upd_by varchar(256) NULL,
-	upd_dtimes timestamp NULL,
-	is_deleted bool NULL,
-	del_dtimes timestamp NULL,
-	CONSTRAINT pk_usrlogdtl_id PRIMARY KEY (id)
+CREATE TABLE "master"."applicant_login_detail" (
+	"id" VARCHAR2(64 CHAR) NOT NULL,
+	"usr_id" VARCHAR2(64 CHAR) NOT NULL,
+	"login_date" TIMESTAMP(6) NULL,
+	"is_active" BOOLEAN NOT NULL,
+	"cr_by" VARCHAR2(256 CHAR) NOT NULL,
+	"cr_dtimes" TIMESTAMP(6) NOT NULL,
+	"upd_by" VARCHAR2(256 CHAR) NULL,
+	"upd_dtimes" TIMESTAMP(6) NULL,
+	"is_deleted" BOOLEAN NULL,
+	"del_dtimes" TIMESTAMP(6) NULL,
+	CONSTRAINT "pk_usrlogdtl_id" PRIMARY KEY ("id")
 );
 -- ddl-end --
-COMMENT ON COLUMN master.applicant_login_detail.id IS 'ID : id is system generated UUID';
+COMMENT ON COLUMN "master"."applicant_login_detail"."id" IS 'ID : id is system generated UUID';
 -- ddl-end --
-COMMENT ON COLUMN master.applicant_login_detail.usr_id IS 'User ID : User id refers to login user';
+COMMENT ON COLUMN "master"."applicant_login_detail"."usr_id" IS 'User ID : User id refers to login user';
 -- ddl-end --
-COMMENT ON COLUMN master.applicant_login_detail.login_date IS ' Login Date: Date of the login by the user';
+COMMENT ON COLUMN "master"."applicant_login_detail"."login_date" IS ' Login Date: Date of the login by the user';
 -- ddl-end --
-COMMENT ON COLUMN master.applicant_login_detail.is_active IS 'IS_Active : Flag to mark whether the record is Active or In-active';
+COMMENT ON COLUMN "master"."applicant_login_detail"."is_active" IS 'IS_Active : Flag to mark whether the record is Active or In-active';
 -- ddl-end --
-COMMENT ON COLUMN master.applicant_login_detail.cr_by IS 'Created By : ID or name of the user who create / insert record';
+COMMENT ON COLUMN "master"."applicant_login_detail"."cr_by" IS 'Created By : ID or name of the user who create / insert record';
 -- ddl-end --
-COMMENT ON COLUMN master.applicant_login_detail.cr_dtimes IS 'Created DateTimestamp : Date and Timestamp when the record is created/inserted';
+COMMENT ON COLUMN "master"."applicant_login_detail"."cr_dtimes" IS 'Created DateTimestamp : Date and Timestamp when the record is created/inserted';
 -- ddl-end --
-COMMENT ON COLUMN master.applicant_login_detail.upd_by IS 'Updated By : ID or name of the user who update the record with new values';
+COMMENT ON COLUMN "master"."applicant_login_detail"."upd_by" IS 'Updated By : ID or name of the user who update the record with new values';
 -- ddl-end --
-COMMENT ON COLUMN master.applicant_login_detail.upd_dtimes IS 'Updated DateTimestamp : Date and Timestamp when any of the fields in the record is updated with new values.';
+COMMENT ON COLUMN "master"."applicant_login_detail"."upd_dtimes" IS 'Updated DateTimestamp : Date and Timestamp when any of the fields in the record is updated with new values.';
 -- ddl-end --
-COMMENT ON COLUMN master.applicant_login_detail.is_deleted IS 'IS_Deleted : Flag to mark whether the record is Soft deleted.';
+COMMENT ON COLUMN "master"."applicant_login_detail"."is_deleted" IS 'IS_Deleted : Flag to mark whether the record is Soft deleted.';
 -- ddl-end --
-COMMENT ON COLUMN master.applicant_login_detail.del_dtimes IS 'Deleted DateTimestamp : Date and Timestamp when the record is soft deleted with is_deleted=TRUE';
+COMMENT ON COLUMN "master"."applicant_login_detail"."del_dtimes" IS 'Deleted DateTimestamp : Date and Timestamp when the record is soft deleted with is_deleted=TRUE';
 -- ddl-end --
 

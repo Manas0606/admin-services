@@ -1,44 +1,121 @@
-
-## Properties file
-set -e
-properties_file="$1"
-echo `date "+%m/%d/%Y %H:%M:%S"` ": $properties_file"
-if [ -f "$properties_file" ]
-then
-     echo `date "+%m/%d/%Y %H:%M:%S"` ": Property file \"$properties_file\" found."
-    while IFS='=' read -r key value
-    do
-        key=$(echo $key | tr '.' '_')
-         eval ${key}=\${value}
-    done < "$properties_file"
-else
-     echo `date "+%m/%d/%Y %H:%M:%S"` ": Property file not found, Pass property file name as argument."
+#!/usr/bin/env bash
+# Oracle 26ai fresh installation. Existing schemas are never dropped automatically.
+set -euo pipefail
+umask 077
+properties_file="${1:?Usage: bash deploy.sh deploy.properties}"
+if [[ ! -f "$properties_file" ]]; then
+    echo "Property file not found: $properties_file" >&2
+    exit 1
 fi
+while IFS='=' read -r key value || [[ -n "$key" ]]; do
+    value=${value%$'\r'}
+    case "$key" in
+        DB_SERVERIP|DB_PORT|SU_USER|DEFAULT_DB_NAME|MOSIP_DB_NAME|DML_FLAG)
+            printf -v "$key" '%s' "$value" ;;
+    esac
+done < "$properties_file"
 
-## Terminate existing connections
-echo "Terminating active connections" 
-CONN=$(PGPASSWORD=$SU_USER_PWD psql -v ON_ERROR_STOP=1 --username=$SU_USER --host=$DB_SERVERIP --port=$DB_PORT --dbname=$DEFAULT_DB_NAME -t -c "SELECT count(pg_terminate_backend(pg_stat_activity.pid)) FROM pg_stat_activity WHERE datname = '$MOSIP_DB_NAME' AND pid <> pg_backend_pid()";exit;)
-echo "Terminated connections"
+: "${DB_SERVERIP:?Provide DB_SERVERIP}" "${DB_PORT:?Provide DB_PORT}" "${SU_USER:?Provide SU_USER}" "${DEFAULT_DB_NAME:?Provide the Oracle PDB service name}"
+[[ "$SU_USER" == SYSTEM ]] || { echo "Use SYSTEM in the target PDB." >&2; exit 1; }
+[[ "$DB_SERVERIP" =~ ^[A-Za-z0-9._-]+$ && "$DB_PORT" =~ ^[0-9]+$ && "$DEFAULT_DB_NAME" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "Invalid Oracle connection properties." >&2; exit 1; }
+[[ "${DML_FLAG:-1}" =~ ^[01]$ ]] || { echo "DML_FLAG must be 0 or 1." >&2; exit 1; }
+command -v sqlplus >/dev/null || { echo "Oracle SQL*Plus is required." >&2; exit 1; }
 
-## Drop db and role
-PGPASSWORD=$SU_USER_PWD psql -v ON_ERROR_STOP=1 --username=$SU_USER --host=$DB_SERVERIP --port=$DB_PORT --dbname=$DEFAULT_DB_NAME -f drop_db.sql 
-PGPASSWORD=$SU_USER_PWD psql -v ON_ERROR_STOP=1 --username=$SU_USER --host=$DB_SERVERIP --port=$DB_PORT --dbname=$DEFAULT_DB_NAME -f drop_role.sql 
+# Read passwords from environment variables or hidden terminal prompts.
+for key in SU_USER_PWD SCHEMA_PWD DBUSER_PWD; do
+    if [[ -z "${!key:-}" ]]; then
+        read -r -s -p "Enter $key: " "$key"
+        echo
+    fi
+    value=${!key}
+    if [[ -z "$value" || "$value" == *'"'* || "$value" == *'&'* || "$value" == *$'\n'* || "$value" == *$'\r'* ]]; then
+        echo "Invalid password for SQL*Plus script: $key" >&2
+        exit 1
+    fi
+done
 
-## Create users
-echo `date "+%m/%d/%Y %H:%M:%S"` ": Creating database users" | tee
-PGPASSWORD=$SU_USER_PWD psql -v ON_ERROR_STOP=1 --username=$SU_USER --host=$DB_SERVERIP --port=$DB_PORT --dbname=$DEFAULT_DB_NAME -f role_dbuser.sql -v dbuserpwd=\'$DBUSER_PWD\' 
-
-## Create DB
-PGPASSWORD=$SU_USER_PWD psql -v ON_ERROR_STOP=1 --username=$SU_USER --host=$DB_SERVERIP --port=$DB_PORT --dbname=$DEFAULT_DB_NAME -f db.sql 
-PGPASSWORD=$SU_USER_PWD psql -v ON_ERROR_STOP=1 --username=$SU_USER --host=$DB_SERVERIP --port=$DB_PORT --dbname=$DEFAULT_DB_NAME -f ddl.sql 
-
-## Grants
-PGPASSWORD=$SU_USER_PWD psql -v ON_ERROR_STOP=1 --username=$SU_USER --host=$DB_SERVERIP --port=$DB_PORT --dbname=$DEFAULT_DB_NAME -f grants.sql 
-
-## Populate tables
-if [ ${DML_FLAG} == 1 ]
-then
-    echo `date "+%m/%d/%Y %H:%M:%S"` ": Deploying DML for ${MOSIP_DB_NAME} database" 
-    PGPASSWORD=$SU_USER_PWD psql -v ON_ERROR_STOP=1 --username=$SU_USER --host=$DB_SERVERIP --port=$DB_PORT --dbname=$DEFAULT_DB_NAME -a -b -f dml.sql 
+cd "$(dirname "${BASH_SOURCE[0]}")"
+if [[ "${DML_FLAG:-1}" == 1 ]]; then
+    command -v sqlldr >/dev/null || { echo "Oracle SQL*Loader is required for seed loading." >&2; exit 1; }
 fi
+connect="//${DB_SERVERIP}:${DB_PORT}/${DEFAULT_DB_NAME}"
+export NLS_LANG=AMERICAN_AMERICA.AL32UTF8
 
+# Keep generated control files, logs and CSV copies outside the repository.
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+cp db.sql role_dbuser.sql ddl.sql grants.sql dml.sql "$work/"
+cp -R ddl "$work/"
+if [[ "${DML_FLAG:-1}" == 1 ]]; then
+    cp -R dml "$work/"
+fi
+cd "$work"
+
+{
+cat <<SQL
+SET ECHO OFF
+SET VERIFY OFF
+SET DEFINE OFF
+WHENEVER OSERROR EXIT FAILURE ROLLBACK
+WHENEVER SQLERROR EXIT FAILURE ROLLBACK
+CONNECT $SU_USER/"$SU_USER_PWD"@$connect
+@db.sql
+$SCHEMA_PWD
+@role_dbuser.sql
+$DBUSER_PWD
+SET DEFINE OFF
+CONNECT "master"/"$SCHEMA_PWD"@$connect
+SET FEEDBACK OFF
+PROMPT Creating masterdata tables and constraints...
+@ddl.sql
+PROMPT Applying masterdata grants...
+@grants.sql
+SQL
+if [[ "${DML_FLAG:-1}" == 1 ]]; then
+    printf '%s\n' '@dml.sql'
+fi
+printf '%s\n' 'EXIT SUCCESS'
+} | sqlplus -L -S /nolog || {
+    if [[ -f seed_controls.sql ]]; then cat seed_controls.sql >&2; fi
+    exit 1
+}
+
+if [[ "${DML_FLAG:-1}" == 1 ]]; then
+    # Validate all original CSV headers and count source records before loading.
+    declare -A expected_rows
+    entries=0
+    while IFS='|' read -r table columns; do
+        columns=${columns%$'\r'}
+        [[ "$table" =~ ^[a-z_]+$ && "$columns" =~ ^[A-Za-z_,]+$ ]] || { echo "Invalid seed manifest." >&2; exit 1; }
+        [[ -f "seed_$table.ctl" ]] || { echo "Missing control for $table" >&2; exit 1; }
+        IFS= read -r header < "dml/master-$table.csv"
+        header=${header#$'\xef\xbb\xbf'}
+        header=${header%$'\r'}
+        [[ "${header,,}" == "${columns,,}" ]] || { echo "Unexpected CSV header: $table" >&2; exit 1; }
+        # The original masterdata CSVs contain one logical record per physical line.
+        expected_rows[$table]=$(awk 'END { print NR-1 }' "dml/master-$table.csv")
+        ((entries+=1))
+    done < seed_manifest.lst
+    files=(dml/master-*.csv)
+    [[ "$entries" -gt 0 && "$entries" -eq "${#files[@]}" ]] || { echo "CSV manifest mismatch." >&2; exit 1; }
+
+    printf '%s\n' 'WHENEVER OSERROR EXIT FAILURE ROLLBACK' 'WHENEVER SQLERROR EXIT FAILURE ROLLBACK' 'SET SERVEROUTPUT ON' 'DECLARE n NUMBER;' 'BEGIN' > seed_verify.sql
+    total=0
+    while IFS='|' read -r table columns; do
+        echo "Loading master-$table.csv"
+        if ! sqlldr "userid=\"master\"@$connect" "control=seed_$table.ctl" "log=seed_$table.log" "bad=seed_$table.bad" <<< "$SCHEMA_PWD"; then
+            cat "seed_$table.log" >&2 || true
+            echo "Seed load stopped; earlier commits may remain." >&2
+            exit 1
+        fi
+        count=$(awk 'tolower($0) ~ /^[[:space:]]*[0-9]+[[:space:]]+rows?[[:space:]]+successfully loaded\./ {print $1}' "seed_$table.log")
+        [[ "$count" =~ ^[0-9]+$ ]] || { echo "Cannot verify SQL*Loader count for $table" >&2; exit 1; }
+        [[ "$count" -eq "${expected_rows[$table]}" ]] || { echo "Source row count mismatch: $table (expected ${expected_rows[$table]}, loaded $count)" >&2; exit 1; }
+        printf '  SELECT COUNT(*) INTO n FROM "master"."%s";\n' "$table" >> seed_verify.sql
+        printf "  IF n <> %s THEN RAISE_APPLICATION_ERROR(-20004,'Unexpected row count: %s'); END IF;\n" "$count" "$table" >> seed_verify.sql
+        total=$((total + count))
+    done < seed_manifest.lst
+    printf '%s\n' 'END;' '/' '@seed_finish.sql' 'EXIT FAILURE ROLLBACK' >> seed_verify.sql
+    sqlplus -L -S "\"master\"@$connect" @seed_verify.sql <<< "$SCHEMA_PWD"
+    echo "Verified $total CSV seed rows in $entries tables."
+fi

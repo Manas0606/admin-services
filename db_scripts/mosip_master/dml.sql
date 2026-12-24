@@ -1,98 +1,161 @@
-\c mosip_master 
+-- Oracle SQL*Loader configuration for the original PostgreSQL masterdata CSVs.
+-- Run through the standalone Windows runner or deploy.sh in a temporary working directory.
+-- No seed values are embedded here. This script creates transient control files
+-- and an ordered manifest for the native loader.
+WHENEVER OSERROR EXIT FAILURE ROLLBACK
+WHENEVER SQLERROR EXIT FAILURE ROLLBACK
+SET DEFINE OFF
+SET ECHO OFF
+SET VERIFY OFF
+SET FEEDBACK OFF
+SET HEADING OFF
+SET PAGESIZE 0
+SET LINESIZE 32767
+SET TRIMSPOOL ON
+SET TAB OFF
+SET SERVEROUTPUT ON SIZE UNLIMITED FORMAT WRAPPED
 
--------------- Level 1 data load scripts ------------------------
+SET TERMOUT OFF
+SPOOL seed_controls.sql REPLACE
+DECLARE
+  n NUMBER;
+  TYPE manifest_type IS TABLE OF VARCHAR2(4000) INDEX BY PLS_INTEGER;
+  manifest manifest_type;
+  PROCEDURE seed(p_table VARCHAR2, p_columns VARCHAR2) IS
+    columns_list VARCHAR2(4000) := LOWER(p_columns);
+    seed_column VARCHAR2(128);
+    field VARCHAR2(4000);
+    bind_name VARCHAR2(140);
+    target_type VARCHAR2(128);
+    field_bytes PLS_INTEGER;
+    pos PLS_INTEGER := 1;
+    comma_pos PLS_INTEGER;
+    use_deleted_default BOOLEAN := INSTR(',' || LOWER(p_columns) || ',', ',is_deleted,') = 0;
+    PROCEDURE line(p_text VARCHAR2) IS
+    BEGIN
+      DBMS_OUTPUT.PUT_LINE('PROMPT ' || p_text);
+    END;
+  BEGIN
+    -- All seed tables must be empty before SQL*Loader runs.
+    EXECUTE IMMEDIATE 'SELECT COUNT(*) FROM "master"."' || p_table ||
+                      '" WHERE ROWNUM = 1' INTO n;
+    IF n <> 0 THEN
+      RAISE_APPLICATION_ERROR(-20003, 'Seed table not empty: ' || p_table);
+    END IF;
 
------ TRUNCATE master.app_detail TABLE Data and It's reference Data and COPY Data from CSV file -----
-TRUNCATE TABLE master.app_detail cascade ;
+    DBMS_OUTPUT.PUT_LINE('SPOOL seed_' || p_table || '.ctl REPLACE');
+    -- Conventional bulk loading retains constraints, indexes and triggers.
+    line('OPTIONS (ROWS=5000, BINDSIZE=8388608, READSIZE=8388608, SKIP=1, ERRORS=0, DIRECT=FALSE, SILENT=(HEADER,FEEDBACK))');
+    line('LOAD DATA');
+    line('CHARACTERSET AL32UTF8');
+    line('INFILE ''dml/master-' || p_table || '.csv''');
+    line('INSERT');
+    line('PRESERVE BLANKS');
+    line('INTO TABLE "master"."' || p_table || '"');
+    line('FIELDS CSV WITH EMBEDDED');
+    line('TRAILING NULLCOLS');
+    line('(');
+    LOOP
+      comma_pos := INSTR(columns_list, ',', pos);
+      IF comma_pos = 0 THEN
+        seed_column := SUBSTR(columns_list, pos);
+      ELSE
+        seed_column := SUBSTR(columns_list, pos, comma_pos - pos);
+      END IF;
+      SELECT data_type, data_length INTO target_type, field_bytes
+        FROM user_tab_columns
+        WHERE table_name = p_table AND user_tab_columns.column_name = seed_column;
+      -- The bind-array size depends on field widths, not just actual CSV size.
+      IF target_type = 'BOOLEAN' THEN
+        field_bytes := 16;
+      ELSIF target_type LIKE 'TIMESTAMP%' THEN
+        field_bytes := 64;
+      ELSIF target_type = 'NUMBER' THEN
+        field_bytes := 40;
+      ELSIF target_type NOT IN ('VARCHAR2', 'CHAR') THEN
+        RAISE_APPLICATION_ERROR(-20005, 'Unsupported seed field type: ' || target_type);
+      END IF;
+      field := '"' || seed_column || '" CHAR(' || TO_CHAR(field_bytes, 'FM9999990') || ')';
+      bind_name := ':\"' || seed_column || '\"';
+      IF seed_column IN ('is_active', 'is_deleted', 'is_permitted') THEN
+        field := field || ' "TO_BOOLEAN(' || bind_name || ')"';
+      ELSIF seed_column IN ('cr_dtimes', 'upd_dtimes', 'del_dtimes') THEN
+        field := field || ' "CASE WHEN ' || bind_name ||
+                 ' = ''now()'' THEN LOCALTIMESTAMP(6) ELSE TO_TIMESTAMP(' ||
+                 bind_name || ', ''YYYY-MM-DD HH24:MI:SS.FF'') END"';
+      ELSIF seed_column IN ('method_seq', 'priority') THEN
+        field := field || ' "TO_NUMBER(' || bind_name || ')"';
+      END IF;
+      IF comma_pos <> 0 OR use_deleted_default THEN
+        field := field || ',';
+      END IF;
+      line('  ' || field);
+      EXIT WHEN comma_pos = 0;
+      pos := comma_pos + 1;
+    END LOOP;
+    -- Preserve the DDL default just as COPY does for omitted columns.
+    IF use_deleted_default THEN
+      line('  "is_deleted" EXPRESSION "DEFAULT"');
+    END IF;
+    line(')');
+    DBMS_OUTPUT.PUT_LINE('SPOOL OFF');
+    manifest(manifest.COUNT + 1) := 'PROMPT ' || p_table || '|' || p_columns;
+  END;
+BEGIN
+  IF SYS_CONTEXT('USERENV','SESSION_USER') <> 'master'
+     OR SYS_CONTEXT('USERENV','CON_NAME') = 'CDB$ROOT' THEN
+    RAISE_APPLICATION_ERROR(-20001,'Connect as lowercase master in the target PDB.');
+  END IF;
+  SELECT COUNT(*) INTO n FROM nls_database_parameters
+    WHERE parameter = 'NLS_CHARACTERSET' AND value = 'AL32UTF8';
+  IF n <> 1 THEN
+    RAISE_APPLICATION_ERROR(-20002,'AL32UTF8 database character set required.');
+  END IF;
 
-\COPY master.app_detail (id,name,descr,lang_code,is_active,cr_by,cr_dtimes) FROM './dml/master-app_detail.csv' delimiter ',' HEADER  csv;
+  SELECT COUNT(*) INTO n FROM user_tables WHERE table_name <> 'mv_syncjob_max_times';
+  IF n <> 63 THEN RAISE_APPLICATION_ERROR(-20006, 'Expected 63 masterdata tables.'); END IF;
+  SELECT COUNT(*) INTO n FROM user_sequences;
+  IF n <> 3 THEN RAISE_APPLICATION_ERROR(-20007, 'Expected 3 masterdata sequences.'); END IF;
+  SELECT COUNT(*) INTO n FROM user_mviews WHERE mview_name = 'mv_syncjob_max_times';
+  IF n <> 1 THEN RAISE_APPLICATION_ERROR(-20008, 'Expected mv_syncjob_max_times.'); END IF;
 
------ TRUNCATE master.authentication_method TABLE Data and It's reference Data and COPY Data from CSV file -----
-TRUNCATE TABLE master.authentication_method cascade ;
+  -- Same table order and source column mappings as PostgreSQL COPY.
+  seed('app_detail', 'id,name,descr,lang_code,is_active,cr_by,cr_dtimes');
+  seed('authentication_method', 'code,method_seq,lang_code,is_active,cr_by,cr_dtimes');
+  seed('biometric_type', 'code,name,descr,lang_code,is_active,cr_by,cr_dtimes');
+  seed('module_detail', 'id,name,descr,lang_code,is_active,cr_by,cr_dtimes');
+  seed('process_list', 'id,name,descr,lang_code,is_active,cr_by,cr_dtimes');
+  seed('reason_category', 'code,name,descr,lang_code,is_active,cr_by,cr_dtimes');
+  seed('role_list', 'code,descr,lang_code,is_active,cr_by,cr_dtimes');
+  seed('template_file_format', 'code,descr,lang_code,is_active,cr_by,cr_dtimes');
+  seed('template_type', 'code,descr,lang_code,is_active,cr_by,cr_dtimes');
+  seed('sync_job_def', 'ID,NAME,API_NAME,PARENT_SYNCJOB_ID,SYNC_FREQ,LOCK_DURATION,LANG_CODE,IS_ACTIVE,CR_BY,CR_DTIMES,UPD_BY,UPD_DTIMES,IS_DELETED,DEL_DTIMES');
+  seed('app_authentication_method', 'app_id,process_id,role_code,auth_method_code,method_seq,lang_code,is_active,cr_by,cr_dtimes');
+  seed('app_role_priority', 'app_id,process_id,role_code,priority,lang_code,is_active,cr_by,cr_dtimes');
+  seed('biometric_attribute', 'code,name,descr,bmtyp_code,lang_code,is_active,cr_by,cr_dtimes');
+  seed('screen_detail', 'id,app_id,name,descr,lang_code,is_active,cr_by,cr_dtimes');
+  seed('screen_authorization', 'screen_id,role_code,lang_code,is_permitted,is_active,cr_by,cr_dtimes');
 
-\COPY master.authentication_method (code,method_seq,lang_code,is_active,cr_by,cr_dtimes) FROM './dml/master-authentication_method.csv' delimiter ',' HEADER  csv;
+  DBMS_OUTPUT.PUT_LINE('SPOOL seed_manifest.lst REPLACE');
+  FOR i IN 1 .. manifest.COUNT LOOP
+    DBMS_OUTPUT.PUT_LINE(manifest(i));
+  END LOOP;
+  DBMS_OUTPUT.PUT_LINE('SPOOL OFF');
+END;
+/
+SPOOL OFF
+SET TERMOUT OFF
+@seed_controls.sql
 
------ TRUNCATE master.biometric_type TABLE Data and It's reference Data and COPY Data from CSV file -----
-TRUNCATE TABLE master.biometric_type cascade ;
-
-\COPY master.biometric_type (code,name,descr,lang_code,is_active,cr_by,cr_dtimes) FROM './dml/master-biometric_type.csv' delimiter ',' HEADER  csv;
-
------ TRUNCATE master.module_detail TABLE Data and It's reference Data and COPY Data from CSV file -----
-TRUNCATE TABLE master.module_detail cascade ;
-
-\COPY master.module_detail (id,name,descr,lang_code,is_active,cr_by,cr_dtimes) FROM './dml/master-module_detail.csv' delimiter ',' HEADER  csv;
-
------ TRUNCATE master.process_list TABLE Data and It's reference Data and COPY Data from CSV file -----
-TRUNCATE TABLE master.process_list cascade ;
-
-\COPY master.process_list (id,name,descr,lang_code,is_active,cr_by,cr_dtimes) FROM './dml/master-process_list.csv' delimiter ',' HEADER  csv;
-
------ TRUNCATE master.reason_category TABLE Data and It's reference Data and COPY Data from CSV file -----
-TRUNCATE TABLE master.reason_category cascade ;
-\COPY master.reason_category (code,name,descr,lang_code,is_active,cr_by,cr_dtimes) FROM './dml/master-reason_category.csv' delimiter ',' HEADER  csv;
-
------ TRUNCATE master.role_list TABLE Data and It's reference Data and COPY Data from CSV file -----
-TRUNCATE TABLE master.role_list cascade ;
-
-\COPY master.role_list (code,descr,lang_code,is_active,cr_by,cr_dtimes) FROM './dml/master-role_list.csv' delimiter ',' HEADER  csv;
-
------ TRUNCATE master.template_file_format TABLE Data and It's reference Data and COPY Data from CSV file -----
-TRUNCATE TABLE master.template_file_format cascade ;
-
-\COPY master.template_file_format (code,descr,lang_code,is_active,cr_by,cr_dtimes) FROM './dml/master-template_file_format.csv' delimiter ',' HEADER  csv;
-
------ TRUNCATE master.template_type TABLE Data and It's reference Data and COPY Data from CSV file -----
-TRUNCATE TABLE master.template_type cascade ;
-
-\COPY master.template_type (code,descr,lang_code,is_active,cr_by,cr_dtimes) FROM './dml/master-template_type.csv' delimiter ',' HEADER  csv;
-
------ TRUNCATE master.sync_job_def TABLE Data and It's reference Data and COPY Data from CSV file -----
-TRUNCATE TABLE master.sync_job_def  cascade ;
-
-\COPY master.sync_job_def (ID,NAME,API_NAME,PARENT_SYNCJOB_ID,SYNC_FREQ,LOCK_DURATION,LANG_CODE,IS_ACTIVE,CR_BY,CR_DTIMES,UPD_BY,UPD_DTIMES,IS_DELETED,DEL_DTIMES) FROM './dml/master-sync_job_def.csv' delimiter ',' HEADER  csv;
-
--------------- Level 2 data load scripts ------------------------
-
------ TRUNCATE master.app_authentication_method TABLE Data and It's reference Data and COPY Data from CSV file -----
-TRUNCATE TABLE master.app_authentication_method cascade ;
-
-\COPY master.app_authentication_method (app_id,process_id,role_code,auth_method_code,method_seq,lang_code,is_active,cr_by,cr_dtimes) FROM './dml/master-app_authentication_method.csv' delimiter ',' HEADER  csv;
-
------ TRUNCATE master.app_role_priority TABLE Data and It's reference Data and COPY Data from CSV file -----
-TRUNCATE TABLE master.app_role_priority cascade ;
-
-\COPY master.app_role_priority (app_id,process_id,role_code,priority,lang_code,is_active,cr_by,cr_dtimes) FROM './dml/master-app_role_priority.csv' delimiter ',' HEADER  csv;
-
------ TRUNCATE master.biometric_attribute TABLE Data and It's reference Data and COPY Data from CSV file -----
-TRUNCATE TABLE master.biometric_attribute cascade ;
-
-\COPY master.biometric_attribute (code,name,descr,bmtyp_code,lang_code,is_active,cr_by,cr_dtimes) FROM './dml/master-biometric_attribute.csv' delimiter ',' HEADER  csv;
-
------ TRUNCATE master.screen_detail TABLE Data and It's reference Data and COPY Data from CSV file -----
-TRUNCATE TABLE master.screen_detail cascade ;
-
-\COPY master.screen_detail (id,app_id,name,descr,lang_code,is_active,cr_by,cr_dtimes) FROM './dml/master-screen_detail.csv' delimiter ',' HEADER  csv;
-
--------------- Level 3 data load scripts ------------------------
-
------ TRUNCATE master.screen_authorization TABLE Data and It's reference Data and COPY Data from CSV file -----
-TRUNCATE TABLE master.screen_authorization cascade ;
-
-\COPY master.screen_authorization (screen_id,role_code,lang_code,is_permitted,is_active,cr_by,cr_dtimes) FROM './dml/master-screen_authorization.csv' delimiter ',' HEADER  csv;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+-- Run only after SQL*Loader has loaded every CSV and row counts are verified.
+SPOOL seed_finish.sql REPLACE
+PROMPT WHENEVER SQLERROR EXIT FAILURE ROLLBACK
+PROMPT BEGIN
+PROMPT   DBMS_MVIEW.REFRESH('"master"."mv_syncjob_max_times"', 'C');
+PROMPT END;
+PROMPT /
+PROMPT EXIT SUCCESS
+SPOOL OFF
+SET TERMOUT ON
+SET FEEDBACK ON
+SET HEADING ON

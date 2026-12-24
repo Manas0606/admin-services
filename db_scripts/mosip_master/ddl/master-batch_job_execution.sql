@@ -2,22 +2,19 @@
 
 -- DROP TABLE master.batch_job_execution;
 
-CREATE TABLE master.batch_job_execution
+CREATE TABLE "master"."batch_job_execution"
 (
-    JOB_EXECUTION_ID BIGINT  NOT NULL PRIMARY KEY ,
-	VERSION BIGINT  ,
-	JOB_INSTANCE_ID BIGINT NOT NULL,
-	CREATE_TIME TIMESTAMP NOT NULL,
-	START_TIME TIMESTAMP DEFAULT NULL ,
-	END_TIME TIMESTAMP DEFAULT NULL ,
-	STATUS VARCHAR(10) ,
-	EXIT_CODE VARCHAR(2500) ,
-	EXIT_MESSAGE VARCHAR(2500) ,
-	LAST_UPDATED TIMESTAMP,
-	constraint JOB_INST_EXEC_FK foreign key (JOB_INSTANCE_ID)
-	references BATCH_JOB_INSTANCE(JOB_INSTANCE_ID)
-)
-WITH (
-    OIDS = FALSE
+    "job_execution_id" NUMBER(19,0)  NOT NULL CONSTRAINT "batch_job_execution_pkey" PRIMARY KEY CHECK ("job_execution_id" BETWEEN -9223372036854775808 AND 9223372036854775807),
+	"version" NUMBER(19,0) CHECK ("version" BETWEEN -9223372036854775808 AND 9223372036854775807),
+	"job_instance_id" NUMBER(19,0) NOT NULL CHECK ("job_instance_id" BETWEEN -9223372036854775808 AND 9223372036854775807),
+	"create_time" TIMESTAMP(6) NOT NULL,
+	"start_time" TIMESTAMP(6) DEFAULT NULL ,
+	"end_time" TIMESTAMP(6) DEFAULT NULL ,
+	"status" VARCHAR2(10 CHAR) ,
+	"exit_code" VARCHAR2(2500 CHAR) ,
+	"exit_message" VARCHAR2(2500 CHAR) ,
+	"last_updated" TIMESTAMP(6),
+	constraint "job_inst_exec_fk" foreign key ("job_instance_id")
+	references "master"."batch_job_instance"("job_instance_id")
 );
 

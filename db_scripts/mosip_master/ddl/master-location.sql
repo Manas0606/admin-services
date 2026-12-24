@@ -2,54 +2,54 @@
 
 -- object: master.location | type: TABLE --
 -- DROP TABLE IF EXISTS master.location CASCADE;
-CREATE TABLE master.location(
-	code character varying(36) NOT NULL,
-	name character varying(128) NOT NULL,
-	hierarchy_level smallint NOT NULL,
-	hierarchy_level_name character varying(64) NOT NULL,
-	parent_loc_code character varying(36),
-	lang_code character varying(3) NOT NULL,
-	is_active boolean NOT NULL,
-	cr_by character varying(256) NOT NULL,
-	cr_dtimes timestamp NOT NULL,
-	upd_by character varying(256),
-	upd_dtimes timestamp,
-	is_deleted boolean DEFAULT FALSE,
-	del_dtimes timestamp,
-	CONSTRAINT pk_loc_code PRIMARY KEY (code,lang_code)
+CREATE TABLE "master"."location"(
+	"code" VARCHAR2(36 CHAR) NOT NULL,
+	"name" VARCHAR2(128 CHAR) NOT NULL,
+	"hierarchy_level" NUMBER(5,0) NOT NULL CHECK ("hierarchy_level" BETWEEN -32768 AND 32767),
+	"hierarchy_level_name" VARCHAR2(64 CHAR) NOT NULL,
+	"parent_loc_code" VARCHAR2(36 CHAR),
+	"lang_code" VARCHAR2(3 CHAR) NOT NULL,
+	"is_active" boolean NOT NULL,
+	"cr_by" VARCHAR2(256 CHAR) NOT NULL,
+	"cr_dtimes" TIMESTAMP(6) NOT NULL,
+	"upd_by" VARCHAR2(256 CHAR),
+	"upd_dtimes" TIMESTAMP(6),
+	"is_deleted" boolean DEFAULT FALSE,
+	"del_dtimes" TIMESTAMP(6),
+	CONSTRAINT "pk_loc_code" PRIMARY KEY ("code","lang_code")
 
 );
 -- ddl-end --
 -- index creation starts--
-CREATE INDEX IF NOT EXISTS idx_location_cr_dtimes ON master.location USING btree (cr_dtimes);
+CREATE INDEX IF NOT EXISTS "master"."idx_location_cr_dtimes" ON "master"."location" ("cr_dtimes");
 -- index creation ends--
-COMMENT ON TABLE master.location IS 'Location :  List of all location and  hierarchies defined for various location requirements.  An example is provided for understanding the data to be populated.';
+COMMENT ON TABLE "master"."location" IS 'Location :  List of all location and  hierarchies defined for various location requirements.  An example is provided for understanding the data to be populated.';
 -- ddl-end --
-COMMENT ON COLUMN master.location.code IS 'Code : Unique location code. ';
+COMMENT ON COLUMN "master"."location"."code" IS 'Code : Unique location code. ';
 -- ddl-end --
-COMMENT ON COLUMN master.location.name IS 'Name : Location';
+COMMENT ON COLUMN "master"."location"."name" IS 'Name : Location';
 -- ddl-end --
-COMMENT ON COLUMN master.location.hierarchy_level IS 'Hierarchy Level: Number of hierarchy levels defined by each country. Typically it starts with 0 for the topmost hierarchy level.';
+COMMENT ON COLUMN "master"."location"."hierarchy_level" IS 'Hierarchy Level: Number of hierarchy levels defined by each country. Typically it starts with 0 for the topmost hierarchy level.';
 -- ddl-end --
-COMMENT ON COLUMN master.location.hierarchy_level_name IS 'Hierarchy Level Name: Hierarchy level name defined by each country. for ex., COUNTRY->STATE->CITY->PINCODE.';
+COMMENT ON COLUMN "master"."location"."hierarchy_level_name" IS 'Hierarchy Level Name: Hierarchy level name defined by each country. for ex., COUNTRY->STATE->CITY->PINCODE.';
 -- ddl-end --
-COMMENT ON COLUMN master.location.parent_loc_code IS 'Parent Location Code: Location code to refers to location code as per hierarchy defined by each country';
+COMMENT ON COLUMN "master"."location"."parent_loc_code" IS 'Parent Location Code: Location code to refers to location code as per hierarchy defined by each country';
 -- ddl-end --
-COMMENT ON COLUMN master.location.lang_code IS 'Language Code : For multilanguage implementation this attribute Refers master.language.code. The value of some of the attributes in current record is stored in this respective language. ';
+COMMENT ON COLUMN "master"."location"."lang_code" IS 'Language Code : For multilanguage implementation this attribute Refers master.language.code. The value of some of the attributes in current record is stored in this respective language. ';
 -- ddl-end --
-COMMENT ON COLUMN master.location.is_active IS 'IS_Active : Flag to mark whether the record is Active or In-active';
+COMMENT ON COLUMN "master"."location"."is_active" IS 'IS_Active : Flag to mark whether the record is Active or In-active';
 -- ddl-end --
-COMMENT ON COLUMN master.location.cr_by IS 'Created By : ID or name of the user who create / insert record';
+COMMENT ON COLUMN "master"."location"."cr_by" IS 'Created By : ID or name of the user who create / insert record';
 -- ddl-end --
-COMMENT ON COLUMN master.location.cr_dtimes IS 'Created DateTimestamp : Date and Timestamp when the record is created/inserted';
+COMMENT ON COLUMN "master"."location"."cr_dtimes" IS 'Created DateTimestamp : Date and Timestamp when the record is created/inserted';
 -- ddl-end --
-COMMENT ON COLUMN master.location.upd_by IS 'Updated By : ID or name of the user who update the record with new values';
+COMMENT ON COLUMN "master"."location"."upd_by" IS 'Updated By : ID or name of the user who update the record with new values';
 -- ddl-end --
-COMMENT ON COLUMN master.location.upd_dtimes IS 'Updated DateTimestamp : Date and Timestamp when any of the fields in the record is updated with new values.';
+COMMENT ON COLUMN "master"."location"."upd_dtimes" IS 'Updated DateTimestamp : Date and Timestamp when any of the fields in the record is updated with new values.';
 -- ddl-end --
-COMMENT ON COLUMN master.location.is_deleted IS 'IS_Deleted : Flag to mark whether the record is Soft deleted.';
+COMMENT ON COLUMN "master"."location"."is_deleted" IS 'IS_Deleted : Flag to mark whether the record is Soft deleted.';
 -- ddl-end --
-COMMENT ON COLUMN master.location.del_dtimes IS 'Deleted DateTimestamp : Date and Timestamp when the record is soft deleted with is_deleted=TRUE';
+COMMENT ON COLUMN "master"."location"."del_dtimes" IS 'Deleted DateTimestamp : Date and Timestamp when the record is soft deleted with is_deleted=TRUE';
 -- ddl-end --
 
 --------------------------------------------------------------------------------------------	
