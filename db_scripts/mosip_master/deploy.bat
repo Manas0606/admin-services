@@ -1,12 +1,11 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
 rem Oracle 26ai / MOSIP masterdata, fresh install or seed only.
-rem Edit these values only if your local Oracle setup is different.
+rem Remote connection details are entered locally, never stored in the repository.
 set "CONTAINER=oracle26ai"
 set "PDB_SERVICE=FREEPDB1"
 set "DOCKER_DB_PORT=1521"
-set "DB_HOST=127.0.0.1"
-set "DB_PORT=1522"
+set "SQLPLUS_HOME=C:\oracle\instantclient"
 set "NLS_LANG=.AL32UTF8"
 
 set "RESULT=1"
@@ -29,12 +28,15 @@ if not exist "ddl\master-app_detail.sql" (
 
 echo.
 echo MOSIP masterdata - Oracle 26ai
-echo 1. Local Oracle Docker container: %CONTAINER% / %PDB_SERVICE%
-echo 2. Windows SQL*Plus: %DB_HOST%:%DB_PORT% / %PDB_SERVICE%
+echo 1. Direct Oracle - Windows SQL*Plus ^(enter host, port, and service^)
+echo 2. Local Oracle Docker container: %CONTAINER% / %PDB_SERVICE%
 choice /C 12 /N /M "Select connection method [1/2]: "
 if errorlevel 3 goto cleanup
 if not errorlevel 1 goto cleanup
-if errorlevel 2 goto native
+if errorlevel 2 goto docker
+goto native
+
+:docker
 set "METHOD=DOCKER"
 set "CONNECT=//127.0.0.1:%DOCKER_DB_PORT%/%PDB_SERVICE%"
 where docker.exe >nul 2>&1
@@ -52,12 +54,26 @@ goto menu
 
 :native
 set "METHOD=NATIVE"
-set "CONNECT=//%DB_HOST%:%DB_PORT%/%PDB_SERVICE%"
+if exist "%SQLPLUS_HOME%\sqlplus.exe" set "PATH=%SQLPLUS_HOME%;%PATH%"
 where sqlplus.exe >nul 2>&1
 if errorlevel 1 (
-    echo SQL*Plus not found on PATH. Use option 1 for local Docker Oracle.
+    echo SQL*Plus not found. Install Oracle Instant Client Basic and SQL*Plus.
+    echo Extract both packages into %SQLPLUS_HOME% or add sqlplus.exe to PATH.
     goto cleanup
 )
+
+set "DB_HOST="
+set "DB_PORT=1521"
+set "DB_SERVICE="
+set /p "DB_HOST=Oracle database host: "
+set /p "DB_PORT=Oracle listener port [1521]: "
+set /p "DB_SERVICE=Oracle PDB service name: "
+powershell.exe -NoProfile -Command "if ($env:DB_HOST -notmatch '^[A-Za-z0-9.-]+$' -or $env:DB_PORT -notmatch '^[0-9]{1,5}$' -or $env:DB_SERVICE -notmatch '^[A-Za-z0-9._-]+$') { exit 1 }; if ([int]$env:DB_PORT -lt 1 -or [int]$env:DB_PORT -gt 65535) { exit 1 }"
+if errorlevel 1 (
+    echo Invalid host, port, or service name. No database connection attempted.
+    goto cleanup
+)
+set "CONNECT=//%DB_HOST%:%DB_PORT%/%DB_SERVICE%"
 
 :menu
 echo.
@@ -85,7 +101,7 @@ echo.
 echo Mode: %MODE%
 echo No users or tables will be dropped. No existing data will be deleted.
 echo Oracle DDL commits automatically; if a step fails, inspect the database.
-choice /C YN /N /M "Proceed with the selected local PDB? [Y/N]: "
+choice /C YN /N /M "Proceed with %CONNECT%? [Y/N]: "
 if errorlevel 2 goto cleanup
 if not errorlevel 1 goto cleanup
 
