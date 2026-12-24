@@ -3,13 +3,13 @@
 -- object: master.authentication_method | type: TABLE --
 -- DROP TABLE IF EXISTS master.authentication_method CASCADE;
 CREATE TABLE master.authentication_method(
-	code character varying(36) NOT NULL,
-	method_seq smallint,
-	lang_code character varying(3) ,
+	code VARCHAR2(36 CHAR) NOT NULL,
+	method_seq NUMBER(5,0) CHECK (method_seq BETWEEN -32768 AND 32767),
+	lang_code VARCHAR2(3 CHAR) ,
 	is_active boolean NOT NULL,
-	cr_by character varying(256) NOT NULL,
+	cr_by VARCHAR2(256 CHAR) NOT NULL,
 	cr_dtimes timestamp NOT NULL,
-	upd_by character varying(256),
+	upd_by VARCHAR2(256 CHAR),
 	upd_dtimes timestamp,
 	is_deleted boolean DEFAULT FALSE,
 	del_dtimes timestamp,

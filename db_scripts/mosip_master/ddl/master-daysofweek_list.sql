@@ -3,15 +3,15 @@
 -- object: master.daysofweek_list | type: TABLE --
 -- DROP TABLE IF EXISTS master.daysofweek_list CASCADE;
 CREATE TABLE master.daysofweek_list(
-	code character varying(3) NOT NULL,
-	name character varying(36) NOT NULL,
-	day_seq smallint NOT NULL,
+	code VARCHAR2(3 CHAR) NOT NULL,
+	name VARCHAR2(36 CHAR) NOT NULL,
+	day_seq NUMBER(5,0) NOT NULL CHECK (day_seq BETWEEN -32768 AND 32767),
 	is_global_working boolean NOT NULL,
-	lang_code character varying(3) NOT NULL,
+	lang_code VARCHAR2(3 CHAR) NOT NULL,
 	is_active boolean NOT NULL,
-	cr_by character varying(256) NOT NULL,
+	cr_by VARCHAR2(256 CHAR) NOT NULL,
 	cr_dtimes timestamp NOT NULL,
-	upd_by character varying(256),
+	upd_by VARCHAR2(256 CHAR),
 	upd_dtimes timestamp,
 	is_deleted boolean DEFAULT FALSE,
 	del_dtimes timestamp,

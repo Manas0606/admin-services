@@ -3,14 +3,14 @@
 -- object: master.app_detail | type: TABLE --
 -- DROP TABLE IF EXISTS master.app_detail CASCADE;
 CREATE TABLE master.app_detail(
-	id character varying(36) NOT NULL,
-	name character varying(64) NOT NULL,
-	descr character varying(256),
-	lang_code character varying(3) NOT NULL,
+	id VARCHAR2(36 CHAR) NOT NULL,
+	name VARCHAR2(64 CHAR) NOT NULL,
+	descr VARCHAR2(256 CHAR),
+	lang_code VARCHAR2(3 CHAR) NOT NULL,
 	is_active boolean NOT NULL,
-	cr_by character varying(256) NOT NULL,
+	cr_by VARCHAR2(256 CHAR) NOT NULL,
 	cr_dtimes timestamp NOT NULL,
-	upd_by character varying(256),
+	upd_by VARCHAR2(256 CHAR),
 	upd_dtimes timestamp,
 	is_deleted boolean DEFAULT FALSE,
 	del_dtimes timestamp,

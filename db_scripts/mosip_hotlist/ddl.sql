@@ -1,4 +1,6 @@
-\c mosip_hotlist 
+WHENEVER SQLERROR EXIT SQL.SQLCODE
+SET SQLBLANKLINES ON
+SET DEFINE OFF
 
-\ir ddl/hotlist-hotlist.sql
-\ir ddl/hotlist-hotlist_h.sql
+@@ddl/hotlist-hotlist.sql
+@@ddl/hotlist-hotlist_h.sql

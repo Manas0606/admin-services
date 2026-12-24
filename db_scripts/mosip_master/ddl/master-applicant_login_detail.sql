@@ -18,13 +18,13 @@
 -- DROP TABLE master.applicant_login_detail;
 
 CREATE TABLE master.applicant_login_detail (
-	id varchar(64) NOT NULL,
-	usr_id varchar(64) NOT NULL,
+	id VARCHAR2(64 CHAR) NOT NULL,
+	usr_id VARCHAR2(64 CHAR) NOT NULL,
 	login_date timestamp NULL,
 	is_active bool NOT NULL,
-	cr_by varchar(256) NOT NULL,
+	cr_by VARCHAR2(256 CHAR) NOT NULL,
 	cr_dtimes timestamp NOT NULL,
-	upd_by varchar(256) NULL,
+	upd_by VARCHAR2(256 CHAR) NULL,
 	upd_dtimes timestamp NULL,
 	is_deleted bool NULL,
 	del_dtimes timestamp NULL,

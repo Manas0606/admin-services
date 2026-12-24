@@ -3,15 +3,15 @@
 -- object: master.biometric_attribute | type: TABLE --
 -- DROP TABLE IF EXISTS master.biometric_attribute CASCADE;
 CREATE TABLE master.biometric_attribute(
-	code character varying(36) NOT NULL,
-	name character varying(64) NOT NULL,
-	descr character varying(128),
-	bmtyp_code character varying(36) NOT NULL,
-	lang_code character varying(3) NOT NULL,
+	code VARCHAR2(36 CHAR) NOT NULL,
+	name VARCHAR2(64 CHAR) NOT NULL,
+	descr VARCHAR2(128 CHAR),
+	bmtyp_code VARCHAR2(36 CHAR) NOT NULL,
+	lang_code VARCHAR2(3 CHAR) NOT NULL,
 	is_active boolean NOT NULL,
-	cr_by character varying(256) NOT NULL,
+	cr_by VARCHAR2(256 CHAR) NOT NULL,
 	cr_dtimes timestamp NOT NULL,
-	upd_by character varying(256),
+	upd_by VARCHAR2(256 CHAR),
 	upd_dtimes timestamp,
 	is_deleted boolean DEFAULT FALSE,
 	del_dtimes timestamp,

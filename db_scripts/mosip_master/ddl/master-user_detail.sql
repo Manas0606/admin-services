@@ -3,17 +3,17 @@
 -- object: master.user_detail | type: TABLE --
 -- DROP TABLE IF EXISTS master.user_detail CASCADE;
 CREATE TABLE master.user_detail(
-	id character varying(256) NOT NULL,
-	name character varying(64) ,
-	status_code character varying(36),
-	regcntr_id character varying(10),
-	lang_code character varying(3) ,
+	id VARCHAR2(256 CHAR) NOT NULL,
+	name VARCHAR2(64 CHAR) ,
+	status_code VARCHAR2(36 CHAR),
+	regcntr_id VARCHAR2(10 CHAR),
+	lang_code VARCHAR2(3 CHAR) ,
 	last_login_dtimes timestamp,
-	last_login_method character varying(64),
+	last_login_method VARCHAR2(64 CHAR),
 	is_active boolean NOT NULL,
-	cr_by character varying(256) NOT NULL,
+	cr_by VARCHAR2(256 CHAR) NOT NULL,
 	cr_dtimes timestamp NOT NULL,
-	upd_by character varying(256),
+	upd_by VARCHAR2(256 CHAR),
 	upd_dtimes timestamp,
 	is_deleted boolean DEFAULT FALSE,
 	del_dtimes timestamp,
@@ -22,7 +22,7 @@ CREATE TABLE master.user_detail(
 );
 -- ddl-end --
 -- index creation starts--
-CREATE INDEX IF NOT EXISTS idx_user_detail_cntr_id ON master.user_detail USING btree (regcntr_id);
+CREATE INDEX IF NOT EXISTS idx_user_detail_cntr_id ON master.user_detail (regcntr_id);
 -- index creation ends --
 COMMENT ON TABLE master.user_detail IS 'User Detail : List of applicatgion users in the system, who can perform UIN registration functions as per roles assigned.';
 -- ddl-end --
@@ -54,11 +54,11 @@ COMMENT ON COLUMN master.user_detail.del_dtimes IS 'Deleted DateTimestamp : Date
 -- ddl-end --
 
 -- PERFORMANCE OPTIMIZATION INDEXES
-CREATE INDEX CONCURRENTLY idx_userdetails_regcenter_active ON user_detail (regcntr_id) WHERE is_deleted = false;
-CREATE INDEX IF NOT EXISTS idx_user_detail_regcntr_id_active ON master.user_detail (regcntr_id) WHERE is_deleted = false;
+CREATE INDEX idx_userdetails_regcenter_active ON master.user_detail (CASE WHEN is_deleted = FALSE THEN regcntr_id END);
+-- Duplicate of idx_userdetails_regcenter_active; omitted because Oracle disallows identical indexes.
 CREATE INDEX IF NOT EXISTS idx_user_detail_sync_window ON master.user_detail (regcntr_id, cr_dtimes, upd_dtimes, del_dtimes);
 CREATE INDEX IF NOT EXISTS idx_user_detail_timestamps ON master.user_detail (cr_dtimes, upd_dtimes, del_dtimes);
-CREATE INDEX IF NOT EXISTS idx_user_detail_active_id ON master.user_detail (LOWER(id)) WHERE is_active = true AND is_deleted = false;
-CREATE INDEX IF NOT EXISTS idx_user_detail_regcntr ON master.user_detail(regcntr_id);
+CREATE INDEX IF NOT EXISTS idx_user_detail_active_id ON master.user_detail (CASE WHEN is_active = TRUE AND is_deleted = FALSE THEN LOWER(id) END);
+-- idx_user_detail_regcntr: redundant index omitted (same key already indexed in Oracle).
 CREATE INDEX IF NOT EXISTS idx_user_detail_regcntr_flags ON master.user_detail(regcntr_id, is_deleted, is_active);
-CREATE INDEX IF NOT EXISTS idx_user_detail_regcntr_change ON master.user_detail(regcntr_id, cr_dtimes, upd_dtimes, del_dtimes);
+-- idx_user_detail_regcntr_change: redundant index omitted (same key already indexed in Oracle).

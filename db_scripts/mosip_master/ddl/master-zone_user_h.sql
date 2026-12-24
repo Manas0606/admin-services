@@ -3,13 +3,13 @@
 -- object: master.zone_user_h | type: TABLE --
 -- DROP TABLE IF EXISTS master.zone_user_h CASCADE;
 CREATE TABLE master.zone_user_h(
-	zone_code 	character varying(36) NOT NULL,
-	usr_id 		character varying(256) NOT NULL,
-	lang_code 	character varying(3),
+	zone_code 	VARCHAR2(36 CHAR) NOT NULL,
+	usr_id 		VARCHAR2(256 CHAR) NOT NULL,
+	lang_code 	VARCHAR2(3 CHAR),
 	is_active 	boolean NOT NULL,
-	cr_by 		character varying(256) NOT NULL,
+	cr_by 		VARCHAR2(256 CHAR) NOT NULL,
 	cr_dtimes 	timestamp NOT NULL,
-	upd_by 		character varying(256),
+	upd_by 		VARCHAR2(256 CHAR),
 	upd_dtimes 	timestamp,
 	is_deleted 	boolean DEFAULT FALSE,
 	del_dtimes 	timestamp,

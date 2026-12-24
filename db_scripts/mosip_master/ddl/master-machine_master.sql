@@ -1,22 +1,22 @@
 CREATE TABLE master.machine_master(
-    id character varying(10) NOT NULL,
-    name character varying(64) NOT NULL,
-    mac_address character varying(64),
-    serial_num character varying(64),
-    ip_address character varying(17),
+    id VARCHAR2(10 CHAR) NOT NULL,
+    name VARCHAR2(64 CHAR) NOT NULL,
+    mac_address VARCHAR2(64 CHAR),
+    serial_num VARCHAR2(64 CHAR),
+    ip_address VARCHAR2(17 CHAR),
     validity_end_dtimes timestamp,
-    mspec_id character varying(36) NOT NULL,
-    public_key character varying(1024),
-    key_index character varying(128),
-    sign_public_key character varying(1024),
-    sign_key_index character varying(128),
-    zone_code character varying(36) NOT NULL,
-    regcntr_id character varying(10),
-    lang_code character varying(3),
+    mspec_id VARCHAR2(36 CHAR) NOT NULL,
+    public_key VARCHAR2(1024 CHAR),
+    key_index VARCHAR2(128 CHAR),
+    sign_public_key VARCHAR2(1024 CHAR),
+    sign_key_index VARCHAR2(128 CHAR),
+    zone_code VARCHAR2(36 CHAR) NOT NULL,
+    regcntr_id VARCHAR2(10 CHAR),
+    lang_code VARCHAR2(3 CHAR),
     is_active boolean NOT NULL,
-    cr_by character varying(256) NOT NULL,
+    cr_by VARCHAR2(256 CHAR) NOT NULL,
     cr_dtimes timestamp NOT NULL,
-    upd_by character varying(256),
+    upd_by VARCHAR2(256 CHAR),
     upd_dtimes timestamp,
     is_deleted boolean DEFAULT FALSE,
     del_dtimes timestamp,
@@ -25,9 +25,9 @@ CREATE TABLE master.machine_master(
     CONSTRAINT uq_machm_key_index UNIQUE (key_index),
     CONSTRAINT uq_machm_skey_index UNIQUE (sign_key_index)
 );
-CREATE INDEX IF NOT EXISTS idx_mac_master_cntr_id ON master.machine_master USING btree (regcntr_id);
-CREATE INDEX IF NOT EXISTS idx_mac_master_cr_dtimes ON master.machine_master USING btree (cr_dtimes);
-CREATE INDEX IF NOT EXISTS idx_mac_master_regcntr_id ON master.machine_master USING btree (regcntr_id);
+CREATE INDEX IF NOT EXISTS idx_mac_master_cntr_id ON master.machine_master (regcntr_id);
+CREATE INDEX IF NOT EXISTS idx_mac_master_cr_dtimes ON master.machine_master (cr_dtimes);
+-- idx_mac_master_regcntr_id: redundant index omitted (same key already indexed in Oracle).
 COMMENT ON TABLE master.machine_master IS 'Machine Master : Contains list of approved Machines and  details,  like laptop, desktop, dongle etc used at registration centers. Valid Machines with active status only allowed at registration centers for respective functionalities. Machine onboarding are handled through admin application/portal by the user who is having the Machine onboarding authority. ';
 
 COMMENT ON COLUMN master.machine_master.id IS 'Machine ID : Unique ID generated / assigned for machine';
@@ -53,12 +53,12 @@ COMMENT ON COLUMN master.machine_master.is_deleted IS 'IS_Deleted : Flag to mark
 COMMENT ON COLUMN master.machine_master.del_dtimes IS 'Deleted DateTimestamp : Date and Timestamp when the record is soft deleted with is_deleted=TRUE';
 
 -- PERFORMANCE OPTIMIZATION INDEXES
-CREATE INDEX CONCURRENTLY idx_machine_keyindex_not_deleted ON master.machine_master (LOWER(key_index)) WHERE is_deleted = false OR is_deleted IS NULL;
+CREATE INDEX idx_machine_keyindex_not_deleted ON master.machine_master (CASE WHEN is_deleted = FALSE OR is_deleted IS NULL THEN LOWER(key_index) END);
 CREATE INDEX idx_machine_keyindex_lower ON master.machine_master (LOWER(key_index));
 CREATE INDEX IF NOT EXISTS idx_mac_master_regcntr_id_id ON master.machine_master (regcntr_id, id);
-CREATE INDEX IF NOT EXISTS idx_mac_master_cr_dtimes ON master.machine_master (cr_dtimes);
+-- idx_mac_master_cr_dtimes: redundant index omitted (same key already indexed in Oracle).
 CREATE INDEX IF NOT EXISTS idx_mac_master_upd_dtimes ON master.machine_master (upd_dtimes);
 CREATE INDEX IF NOT EXISTS idx_mac_master_del_dtimes ON master.machine_master (del_dtimes);
-CREATE UNIQUE INDEX IF NOT EXISTS uq_mac_master_name_lower ON master.machine_master (LOWER(name)) WHERE is_deleted = false;
-CREATE UNIQUE INDEX IF NOT EXISTS uq_mac_master_key_index_lower ON master.machine_master (LOWER(key_index)) WHERE is_deleted = false;
-CREATE INDEX IF NOT EXISTS idx_mac_master_sign_key_index_active ON master.machine_master USING btree (lower(sign_key_index)) WHERE is_deleted = false AND is_active = true;
+CREATE UNIQUE INDEX IF NOT EXISTS uq_mac_master_name_lower ON master.machine_master (CASE WHEN is_deleted = FALSE THEN LOWER(name) END);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_mac_master_key_index_lower ON master.machine_master (CASE WHEN is_deleted = FALSE THEN LOWER(key_index) END);
+CREATE INDEX IF NOT EXISTS idx_mac_master_sign_key_index_active ON master.machine_master (CASE WHEN is_deleted = FALSE AND is_active = TRUE THEN LOWER(sign_key_index) END);

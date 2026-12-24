@@ -3,20 +3,20 @@
 -- object: master.device_master | type: TABLE --
 -- DROP TABLE IF EXISTS master.device_master CASCADE;
 CREATE TABLE master.device_master(
-	id 			character varying(36) NOT NULL,
-	name 		character varying(64) NOT NULL,
-	mac_address character varying(64) NOT NULL,
-	serial_num 	character varying(64) NOT NULL,
-	ip_address 	character varying(17),
+	id 			VARCHAR2(36 CHAR) NOT NULL,
+	name 		VARCHAR2(64 CHAR) NOT NULL,
+	mac_address VARCHAR2(64 CHAR) NOT NULL,
+	serial_num 	VARCHAR2(64 CHAR) NOT NULL,
+	ip_address 	VARCHAR2(17 CHAR),
 	validity_end_dtimes timestamp,
-	dspec_id 	character varying(36) NOT NULL,
-	zone_code 	character varying(36) NOT NULL,
-	regcntr_id  character varying(10),
-	lang_code 	character varying(3) ,
+	dspec_id 	VARCHAR2(36 CHAR) NOT NULL,
+	zone_code 	VARCHAR2(36 CHAR) NOT NULL,
+	regcntr_id  VARCHAR2(10 CHAR),
+	lang_code 	VARCHAR2(3 CHAR) ,
 	is_active 	boolean NOT NULL,
-	cr_by 		character varying(256) NOT NULL,
+	cr_by 		VARCHAR2(256 CHAR) NOT NULL,
 	cr_dtimes 	timestamp NOT NULL,
-	upd_by 		character varying(256),
+	upd_by 		VARCHAR2(256 CHAR),
 	upd_dtimes 	timestamp,
 	is_deleted 	boolean DEFAULT FALSE,
 	del_dtimes 	timestamp,
@@ -25,7 +25,7 @@ CREATE TABLE master.device_master(
 );
 -- ddl-end --
 -- index creation starts--
-CREATE INDEX IF NOT EXISTS idx_device_master_cntr_id ON master.device_master USING btree (regcntr_id);
+CREATE INDEX IF NOT EXISTS idx_device_master_cntr_id ON master.device_master (regcntr_id);
 -- index creation ends--
 COMMENT ON TABLE master.device_master IS 'Device Master : Contains list of approved devices and  details,  like fingerprint scanner, iris scanner, scanner etc used at registration centers. Valid devices with active status only allowed at registration centers for respective functionalities. Device onboarding are handled through admin application/portal by the user who is having the device onboarding authority. ';
 -- ddl-end --

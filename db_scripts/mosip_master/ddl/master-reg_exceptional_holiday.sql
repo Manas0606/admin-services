@@ -2,15 +2,15 @@
 -- object: master.reg_exceptional_holiday | type: TABLE --
 -- DROP TABLE IF EXISTS master.reg_exceptional_holiday CASCADE;
 CREATE TABLE master.reg_exceptional_holiday(
-	regcntr_id character varying(10) NOT NULL,
-	hol_date date NOT NULL,
-	hol_name character varying(128),
-	hol_reason character varying(256),
-	lang_code character varying(3),
+	regcntr_id VARCHAR2(10 CHAR) NOT NULL,
+	hol_date DATE NOT NULL CHECK (hol_date = TRUNC(hol_date)),
+	hol_name VARCHAR2(128 CHAR),
+	hol_reason VARCHAR2(256 CHAR),
+	lang_code VARCHAR2(3 CHAR),
 	is_active boolean NOT NULL,
-	cr_by character varying(256) NOT NULL,
+	cr_by VARCHAR2(256 CHAR) NOT NULL,
 	cr_dtimes timestamp NOT NULL,
-	upd_by character varying(256),
+	upd_by VARCHAR2(256 CHAR),
 	upd_dtimes timestamp,
 	is_deleted boolean DEFAULT FALSE,
 	del_dtimes timestamp,

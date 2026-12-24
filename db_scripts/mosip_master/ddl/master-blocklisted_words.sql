@@ -3,13 +3,13 @@
 -- object: master.blocklisted_words | type: TABLE --
 -- DROP TABLE IF EXISTS master.blocklisted_words CASCADE;
 CREATE TABLE master.blocklisted_words(
-	word character varying(128) NOT NULL,
-	descr character varying(256),
-	lang_code character varying(3),
+	word VARCHAR2(128 CHAR) NOT NULL,
+	descr VARCHAR2(256 CHAR),
+	lang_code VARCHAR2(3 CHAR),
 	is_active boolean NOT NULL,
-	cr_by character varying(256) NOT NULL,
+	cr_by VARCHAR2(256 CHAR) NOT NULL,
 	cr_dtimes timestamp NOT NULL,
-	upd_by character varying(256),
+	upd_by VARCHAR2(256 CHAR),
 	upd_dtimes timestamp,
 	is_deleted boolean DEFAULT FALSE,
 	del_dtimes timestamp,

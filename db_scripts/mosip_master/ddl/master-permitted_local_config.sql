@@ -3,13 +3,13 @@
 -- object: master.permitted_local_config | type: TABLE --
 -- DROP TABLE IF EXISTS master.permitted_local_config CASCADE;
 CREATE TABLE master.permitted_local_config (
-	code character varying(128) NOT NULL,
-	name character varying(128) NOT NULL,
-	config_type character varying(128) NOT NULL,
+	code VARCHAR2(128 CHAR) NOT NULL,
+	name VARCHAR2(128 CHAR) NOT NULL,
+	config_type VARCHAR2(128 CHAR) NOT NULL,
 	is_active boolean NOT NULL,
-	cr_by character varying(32) NOT NULL,
+	cr_by VARCHAR2(32 CHAR) NOT NULL,
 	cr_dtimes timestamp NOT NULL,
-	upd_by character varying(32),
+	upd_by VARCHAR2(32 CHAR),
 	upd_dtimes timestamp,
 	is_deleted boolean,
 	del_dtimes timestamp,

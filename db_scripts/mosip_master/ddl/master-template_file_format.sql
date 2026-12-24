@@ -3,13 +3,13 @@
 -- object: master.template_file_format | type: TABLE --
 -- DROP TABLE IF EXISTS master.template_file_format CASCADE;
 CREATE TABLE master.template_file_format(
-	code character varying(36) NOT NULL,
-	descr character varying(256) NOT NULL,
-	lang_code character varying(3) NOT NULL,
+	code VARCHAR2(36 CHAR) NOT NULL,
+	descr VARCHAR2(256 CHAR) NOT NULL,
+	lang_code VARCHAR2(3 CHAR) NOT NULL,
 	is_active boolean NOT NULL,
-	cr_by character varying(256) NOT NULL,
+	cr_by VARCHAR2(256 CHAR) NOT NULL,
 	cr_dtimes timestamp NOT NULL,
-	upd_by character varying(256),
+	upd_by VARCHAR2(256 CHAR),
 	upd_dtimes timestamp,
 	is_deleted boolean DEFAULT FALSE,
 	del_dtimes timestamp,

@@ -3,14 +3,14 @@
 -- object: master.language | type: TABLE --
 -- DROP TABLE IF EXISTS master.language CASCADE;
 CREATE TABLE master.language(
-	code character varying(3) NOT NULL,
-	name character varying(64) NOT NULL,
-	family character varying(64),
-	native_name character varying(64),
+	code VARCHAR2(3 CHAR) NOT NULL,
+	name VARCHAR2(64 CHAR) NOT NULL,
+	family VARCHAR2(64 CHAR),
+	native_name VARCHAR2(64 CHAR),
 	is_active boolean NOT NULL,
-	cr_by character varying(256) NOT NULL,
+	cr_by VARCHAR2(256 CHAR) NOT NULL,
 	cr_dtimes timestamp NOT NULL,
-	upd_by character varying(256),
+	upd_by VARCHAR2(256 CHAR),
 	upd_dtimes timestamp,
 	is_deleted boolean DEFAULT FALSE,
 	del_dtimes timestamp,

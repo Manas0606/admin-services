@@ -3,21 +3,21 @@
 -- object: master.sync_job_def | type: TABLE --
 -- DROP TABLE IF EXISTS master.sync_job_def CASCADE;
 CREATE TABLE master.sync_job_def(
-	id character varying(36) NOT NULL,
-	name character varying(64) NOT NULL,
-	api_name character varying(64),
-	parent_syncjob_id character varying(36),
-	sync_freq character varying(36),
-	lock_duration character varying(36),
-	lang_code character varying(3),
+	id VARCHAR2(36 CHAR) NOT NULL,
+	name VARCHAR2(64 CHAR) NOT NULL,
+	api_name VARCHAR2(64 CHAR),
+	parent_syncjob_id VARCHAR2(36 CHAR),
+	sync_freq VARCHAR2(36 CHAR),
+	lock_duration VARCHAR2(36 CHAR),
+	lang_code VARCHAR2(3 CHAR),
 	is_active boolean NOT NULL,
-	cr_by character varying(256) NOT NULL,
+	cr_by VARCHAR2(256 CHAR) NOT NULL,
 	cr_dtimes timestamp NOT NULL,
-	upd_by character varying(256),
+	upd_by VARCHAR2(256 CHAR),
 	upd_dtimes timestamp,
 	is_deleted boolean DEFAULT FALSE,
 	del_dtimes timestamp,
-	job_type character varying(128),
+	job_type VARCHAR2(128 CHAR),
 	CONSTRAINT pk_syncjob_id PRIMARY KEY (id)
 
 );
@@ -57,7 +57,6 @@ COMMENT ON COLUMN master.sync_job_def.del_dtimes IS 'Deleted DateTimestamp : Dat
 CREATE INDEX IF NOT EXISTS idx_syncjob_cr_dtimes ON master.sync_job_def (cr_dtimes);
 CREATE INDEX IF NOT EXISTS idx_syncjob_upd_dtimes ON master.sync_job_def (upd_dtimes);
 CREATE INDEX IF NOT EXISTS idx_syncjob_del_dtimes ON master.sync_job_def (del_dtimes);
-CREATE INDEX IF NOT EXISTS idx_syncjob_active_upd ON master.sync_job_def (upd_dtimes) WHERE is_deleted = false;
+CREATE INDEX IF NOT EXISTS idx_syncjob_active_upd ON master.sync_job_def (CASE WHEN is_deleted = FALSE THEN upd_dtimes END);
 
-CREATE MATERIALIZED VIEW mv_syncjob_max_times AS SELECT MAX(cr_dtimes) AS max_cr, MAX(upd_dtimes) AS max_upd, MAX(del_dtimes) AS max_del FROM master.sync_job_def;
-REFRESH MATERIALIZED VIEW mv_syncjob_max_times;
+CREATE MATERIALIZED VIEW master.mv_syncjob_max_times BUILD IMMEDIATE REFRESH COMPLETE ON DEMAND AS SELECT MAX(cr_dtimes) AS max_cr, MAX(upd_dtimes) AS max_upd, MAX(del_dtimes) AS max_del FROM master.sync_job_def;

@@ -3,16 +3,16 @@
 -- object: master.location | type: TABLE --
 -- DROP TABLE IF EXISTS master.location CASCADE;
 CREATE TABLE master.location(
-	code character varying(36) NOT NULL,
-	name character varying(128) NOT NULL,
-	hierarchy_level smallint NOT NULL,
-	hierarchy_level_name character varying(64) NOT NULL,
-	parent_loc_code character varying(36),
-	lang_code character varying(3) NOT NULL,
+	code VARCHAR2(36 CHAR) NOT NULL,
+	name VARCHAR2(128 CHAR) NOT NULL,
+	hierarchy_level NUMBER(5,0) NOT NULL CHECK (hierarchy_level BETWEEN -32768 AND 32767),
+	hierarchy_level_name VARCHAR2(64 CHAR) NOT NULL,
+	parent_loc_code VARCHAR2(36 CHAR),
+	lang_code VARCHAR2(3 CHAR) NOT NULL,
 	is_active boolean NOT NULL,
-	cr_by character varying(256) NOT NULL,
+	cr_by VARCHAR2(256 CHAR) NOT NULL,
 	cr_dtimes timestamp NOT NULL,
-	upd_by character varying(256),
+	upd_by VARCHAR2(256 CHAR),
 	upd_dtimes timestamp,
 	is_deleted boolean DEFAULT FALSE,
 	del_dtimes timestamp,
@@ -21,7 +21,7 @@ CREATE TABLE master.location(
 );
 -- ddl-end --
 -- index creation starts--
-CREATE INDEX IF NOT EXISTS idx_location_cr_dtimes ON master.location USING btree (cr_dtimes);
+CREATE INDEX IF NOT EXISTS idx_location_cr_dtimes ON master.location (cr_dtimes);
 -- index creation ends--
 COMMENT ON TABLE master.location IS 'Location :  List of all location and  hierarchies defined for various location requirements.  An example is provided for understanding the data to be populated.';
 -- ddl-end --

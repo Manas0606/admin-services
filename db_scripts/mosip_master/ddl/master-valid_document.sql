@@ -3,13 +3,13 @@
 -- object: master.valid_document | type: TABLE --
 -- DROP TABLE IF EXISTS master.valid_document CASCADE;
 CREATE TABLE master.valid_document(
-	doctyp_code character varying(36) NOT NULL,
-	doccat_code character varying(36) NOT NULL,
-	lang_code character varying(3),
+	doctyp_code VARCHAR2(36 CHAR) NOT NULL,
+	doccat_code VARCHAR2(36 CHAR) NOT NULL,
+	lang_code VARCHAR2(3 CHAR),
 	is_active boolean NOT NULL,
-	cr_by character varying(256) NOT NULL,
+	cr_by VARCHAR2(256 CHAR) NOT NULL,
 	cr_dtimes timestamp NOT NULL,
-	upd_by character varying(256),
+	upd_by VARCHAR2(256 CHAR),
 	upd_dtimes timestamp,
 	is_deleted boolean DEFAULT FALSE,
 	del_dtimes timestamp,

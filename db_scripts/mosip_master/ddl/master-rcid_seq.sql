@@ -3,10 +3,10 @@
 -- object: master.rcid_seq | type: TABLE --
 -- DROP TABLE IF EXISTS master.rcid_seq CASCADE;
 CREATE TABLE master.rcid_seq(
-	curr_seq_no integer NOT NULL,
-	cr_by character varying(256) NOT NULL,
+	curr_seq_no NUMBER(10,0) NOT NULL CHECK (curr_seq_no BETWEEN -2147483648 AND 2147483647),
+	cr_by VARCHAR2(256 CHAR) NOT NULL,
 	cr_dtimes timestamp NOT NULL,
-	upd_by character varying(256),
+	upd_by VARCHAR2(256 CHAR),
 	upd_dtimes timestamp,
 	CONSTRAINT pk_rcidseq_id PRIMARY KEY (curr_seq_no)
 

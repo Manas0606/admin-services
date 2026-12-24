@@ -3,15 +3,15 @@
 -- object: master.app_role_priority | type: TABLE --
 -- DROP TABLE IF EXISTS master.app_role_priority CASCADE;
 CREATE TABLE master.app_role_priority(
-	app_id character varying(36) NOT NULL,
-	process_id character varying(36) NOT NULL,
-	role_code character varying(36) NOT NULL,
-	priority smallint,
-	lang_code character varying(3),
+	app_id VARCHAR2(36 CHAR) NOT NULL,
+	process_id VARCHAR2(36 CHAR) NOT NULL,
+	role_code VARCHAR2(36 CHAR) NOT NULL,
+	priority NUMBER(5,0) CHECK (priority BETWEEN -32768 AND 32767),
+	lang_code VARCHAR2(3 CHAR),
 	is_active boolean NOT NULL,
-	cr_by character varying(256) NOT NULL,
+	cr_by VARCHAR2(256 CHAR) NOT NULL,
 	cr_dtimes timestamp NOT NULL,
-	upd_by character varying(256),
+	upd_by VARCHAR2(256 CHAR),
 	upd_dtimes timestamp,
 	is_deleted boolean DEFAULT FALSE,
 	del_dtimes timestamp,

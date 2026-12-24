@@ -2,14 +2,14 @@
 -- object: master.reg_working_nonworking | type: TABLE --
 -- DROP TABLE IF EXISTS master.reg_working_nonworking CASCADE;
 CREATE TABLE master.reg_working_nonworking(
-	regcntr_id character varying(10) NOT NULL,
-	day_code character varying(3) NOT NULL,
-	lang_code character varying(3) NOT NULL,
+	regcntr_id VARCHAR2(10 CHAR) NOT NULL,
+	day_code VARCHAR2(3 CHAR) NOT NULL,
+	lang_code VARCHAR2(3 CHAR) NOT NULL,
 	is_working boolean NOT NULL,
 	is_active boolean NOT NULL,
-	cr_by character varying(256) NOT NULL,
+	cr_by VARCHAR2(256 CHAR) NOT NULL,
 	cr_dtimes timestamp NOT NULL,
-	upd_by character varying(256),
+	upd_by VARCHAR2(256 CHAR),
 	upd_dtimes timestamp,
 	is_deleted boolean DEFAULT FALSE,
 	del_dtimes timestamp,

@@ -3,13 +3,13 @@
 -- object: master.loc_hierarchy_list | type: TABLE --
 -- DROP TABLE IF EXISTS master.loc_hierarchy_list CASCADE;
 CREATE TABLE master.loc_hierarchy_list(
-	hierarchy_level smallint NOT NULL,
-	hierarchy_level_name character varying(64) NOT NULL,
-	lang_code character varying(3) NOT NULL,
+	hierarchy_level NUMBER(5,0) NOT NULL CHECK (hierarchy_level BETWEEN -32768 AND 32767),
+	hierarchy_level_name VARCHAR2(64 CHAR) NOT NULL,
+	lang_code VARCHAR2(3 CHAR) NOT NULL,
 	is_active boolean NOT NULL,
-	cr_by character varying(256) NOT NULL,
+	cr_by VARCHAR2(256 CHAR) NOT NULL,
 	cr_dtimes timestamp NOT NULL,
-	upd_by character varying(256),
+	upd_by VARCHAR2(256 CHAR),
 	upd_dtimes timestamp,
 	is_deleted boolean DEFAULT FALSE,
 	del_dtimes timestamp,
