@@ -59,6 +59,24 @@ if [[ "${DML_FLAG:-1}" == 1 ]]; then
     printf '%s\n' "userid='\"master\"@$connect'" > seed_login.par
 fi
 
+# SQL*Plus ACCEPT HIDE inside an @script does not reliably read passwords from
+# a piped command stream. Keep db.sql and role_dbuser.sql interactive for their
+# other callers; for this runner, stream their existing SQL with the already
+# validated password substituted, without writing credentials to temporary files.
+emit_user_sql() {
+    local file="$1" variable="$2" password="$3" line marker="&$2"
+    while IFS= read -r line || [[ -n "$line" ]]; do
+        if [[ "$line" == "ACCEPT $variable "* || "$line" == "UNDEFINE $variable" ]]; then
+            continue
+        elif [[ "$line" == *"$marker"* ]]; then
+            printf '%s\n' 'SET DEFINE OFF'
+            printf '%s%s%s\n' "${line%%"$marker"*}" "$password" "${line#*"$marker"}"
+        else
+            printf '%s\n' "$line"
+        fi
+    done < "$file"
+}
+
 {
 cat <<SQL
 SET ECHO OFF
@@ -67,10 +85,10 @@ SET DEFINE OFF
 WHENEVER OSERROR EXIT FAILURE ROLLBACK
 WHENEVER SQLERROR EXIT FAILURE ROLLBACK
 CONNECT $SU_USER/"$SU_USER_PWD"@$connect
-@db.sql
-$SCHEMA_PWD
-@role_dbuser.sql
-$DBUSER_PWD
+SQL
+emit_user_sql db.sql owner_password "$SCHEMA_PWD"
+emit_user_sql role_dbuser.sql app_password "$DBUSER_PWD"
+cat <<SQL
 SET DEFINE OFF
 CONNECT "master"/"$SCHEMA_PWD"@$connect
 SET FEEDBACK OFF
