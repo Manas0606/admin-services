@@ -38,7 +38,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 if [[ "${DML_FLAG:-1}" == 1 ]]; then
     command -v sqlldr >/dev/null || { echo "Oracle SQL*Loader is required for seed loading." >&2; exit 1; }
 fi
-connect="//${DB_SERVERIP}:${DB_PORT}/${DEFAULT_DB_NAME}"
+connect=MOSIPDB
 export NLS_LANG=AMERICAN_AMERICA.AL32UTF8
 
 # Keep generated control files, logs and CSV copies outside the repository.
@@ -50,6 +50,14 @@ if [[ "${DML_FLAG:-1}" == 1 ]]; then
     cp -R dml "$work/"
 fi
 cd "$work"
+
+# SQL*Loader's argument parser can reject quoted, lowercase users with Easy Connect.
+# Use the same temporary TNS alias and parameter file as the Windows deployment.
+printf '%s\n' "$connect=(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=$DB_SERVERIP)(PORT=$DB_PORT))(CONNECT_DATA=(SERVICE_NAME=$DEFAULT_DB_NAME)))" > tnsnames.ora
+export TNS_ADMIN="$work"
+if [[ "${DML_FLAG:-1}" == 1 ]]; then
+    printf '%s\n' "userid='\"master\"@$connect'" > seed_login.par
+fi
 
 {
 cat <<SQL
@@ -103,7 +111,7 @@ if [[ "${DML_FLAG:-1}" == 1 ]]; then
     total=0
     while IFS='|' read -r table columns; do
         echo "Loading master-$table.csv"
-        if ! sqlldr "userid=\"master\"@$connect" "control=seed_$table.ctl" "log=seed_$table.log" "bad=seed_$table.bad" <<< "$SCHEMA_PWD"; then
+        if ! sqlldr parfile=seed_login.par "control=seed_$table.ctl" "log=seed_$table.log" "bad=seed_$table.bad" <<< "$SCHEMA_PWD"; then
             cat "seed_$table.log" >&2 || true
             echo "Seed load stopped; earlier commits may remain." >&2
             exit 1
@@ -115,7 +123,17 @@ if [[ "${DML_FLAG:-1}" == 1 ]]; then
         printf "  IF n <> %s THEN RAISE_APPLICATION_ERROR(-20004,'Unexpected row count: %s'); END IF;\n" "$count" "$table" >> seed_verify.sql
         total=$((total + count))
     done < seed_manifest.lst
-    printf '%s\n' 'END;' '/' '@seed_finish.sql' 'EXIT FAILURE ROLLBACK' >> seed_verify.sql
+    # Write PL/SQL directly: SQL*Plus PROMPT can strip trailing semicolons from spooled SQL.
+    cat >> seed_verify.sql <<'SQL'
+END;
+/
+PROMPT Refreshing masterdata materialized view...
+BEGIN
+  DBMS_MVIEW.REFRESH('"master"."mv_syncjob_max_times"', 'C');
+END;
+/
+EXIT SUCCESS
+SQL
     sqlplus -L -S "\"master\"@$connect" @seed_verify.sql <<< "$SCHEMA_PWD"
     echo "Verified $total CSV seed rows in $entries tables."
 fi
