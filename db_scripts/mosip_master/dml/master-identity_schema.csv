@@ -1,0 +1,2598 @@
+id,id_version,title,description,schema_json,status_code,add_props,effective_from,lang_code,is_active,cr_by,cr_dtimes,upd_by,upd_dtimes,is_deleted,del_dtimes
+13b10181-8957-44cc-b172-650221c9797f,0.200,Mosip Identity,Mosip Sample identity,"{
+    ""$schema"": ""http://json-schema.org/draft-07/schema#"",
+    ""description"": ""MOSIP Sample identity"",
+    ""additionalProperties"": false,
+    ""title"": ""MOSIP identity"",
+    ""type"": ""object"",
+    ""definitions"": {
+        ""simpleType"": {
+            ""uniqueItems"": true,
+            ""additionalItems"": false,
+            ""type"": ""array"",
+            ""items"": {
+                ""additionalProperties"": false,
+                ""type"": ""object"",
+                ""required"": [
+                    ""language"",
+                    ""value""
+                ],
+                ""properties"": {
+                    ""language"": {
+                        ""type"": ""string""
+                    },
+                    ""value"": {
+                        ""type"": ""string""
+                    }
+                }
+            }
+        },
+        ""documentType"": {
+            ""additionalProperties"": false,
+            ""type"": ""object"",
+            ""properties"": {
+                ""format"": {
+                    ""type"": ""string""
+                },
+                ""type"": {
+                    ""type"": ""string""
+                },
+                ""value"": {
+                    ""type"": ""string""
+                },
+                ""refNumber"": {
+                    ""type"": [
+                        ""string"",
+                        ""null""
+                    ]
+                }
+            }
+        },
+        ""biometricsType"": {
+            ""additionalProperties"": false,
+            ""type"": ""object"",
+            ""properties"": {
+                ""format"": {
+                    ""type"": ""string""
+                },
+                ""version"": {
+                    ""type"": ""number"",
+                    ""minimum"": 0
+                },
+                ""value"": {
+                    ""type"": ""string""
+                }
+            }
+        }
+    },
+    ""properties"": {
+        ""identity"": {
+            ""additionalProperties"": false,
+            ""type"": ""object"",
+            ""required"": [
+                ""IDSchemaVersion"",
+                ""firstName"",
+                ""lastName"",
+                ""gender"",
+                ""dateOfBirth"",
+                ""addressLine1"",
+                ""addressLine2"",
+                ""phone"",
+                ""city"",
+                ""state"",
+                ""postalCode"",
+                ""individualBiometrics""
+            ],
+            ""properties"": {
+                ""proofOfAddress"": {
+                    ""bioAttributes"": [],
+                    ""fieldCategory"": ""pvt"",
+                    ""format"": ""none"",
+                    ""fieldType"": ""default"",
+                    ""$ref"": ""#/definitions/documentType""
+                },
+                ""gender"": {
+                    ""bioAttributes"": [],
+                    ""fieldCategory"": ""pvt"",
+                    ""format"": """",
+                    ""fieldType"": ""default"",
+                    ""$ref"": ""#/definitions/simpleType""
+                },
+                ""city"": {
+                    ""bioAttributes"": [],
+                    ""validators"": [
+                        {
+                            ""validator"": ""^(?=.{0,50}$).*"",
+                            ""arguments"": [],
+                            ""type"": ""regex""
+                        }
+                    ],
+                    ""fieldCategory"": ""pvt"",
+                    ""format"": ""none"",
+                    ""fieldType"": ""default"",
+                    ""$ref"": ""#/definitions/simpleType""
+                },
+                ""postalCode"": {
+                    ""bioAttributes"": [],
+                    ""validators"": [
+                        {
+                            ""validator"": ""^(?=.{0,6}$).*"",
+                            ""arguments"": [],
+                            ""type"": ""regex""
+                        }
+                    ],
+                    ""fieldCategory"": ""pvt"",
+                    ""format"": ""none"",
+                    ""fieldType"": ""default"",
+                    ""type"": ""string""
+                },
+                ""proofOfException-1"": {
+                    ""bioAttributes"": [],
+                    ""fieldCategory"": ""evidence"",
+                    ""format"": ""none"",
+                    ""fieldType"": ""default"",
+                    ""$ref"": ""#/definitions/documentType""
+                },
+                ""referenceIdentityNumber"": {
+                    ""bioAttributes"": [],
+                    ""validators"": [
+                        {
+                            ""validator"": ""^([0-9]{10,30})$"",
+                            ""arguments"": [],
+                            ""type"": ""regex""
+                        }
+                    ],
+                    ""fieldCategory"": ""pvt"",
+                    ""format"": ""kyc"",
+                    ""type"": ""string"",
+                    ""fieldType"": ""default""
+                },
+				""proofOfConsent"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/documentType""
+				},
+				""proofOfRelationship"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/documentType""
+				},
+                ""individualBiometrics"": {
+                    ""bioAttributes"": [
+                        ""leftEye"",
+                        ""rightEye"",
+                        ""rightIndex"",
+                        ""rightLittle"",
+                        ""rightRing"",
+                        ""rightMiddle"",
+                        ""leftIndex"",
+                        ""leftLittle"",
+                        ""leftRing"",
+                        ""leftMiddle"",
+                        ""leftThumb"",
+                        ""rightThumb"",
+                        ""face""
+                    ],
+                    ""fieldCategory"": ""pvt"",
+                    ""format"": ""none"",
+                    ""fieldType"": ""default"",
+                    ""$ref"": ""#/definitions/biometricsType""
+                },
+                ""state"": {
+                    ""bioAttributes"": [],
+                    ""validators"": [
+                        {
+                            ""validator"": ""^(?=.{0,50}$).*"",
+                            ""arguments"": [],
+                            ""type"": ""regex""
+                        }
+                    ],
+                    ""fieldCategory"": ""pvt"",
+                    ""format"": ""none"",
+                    ""fieldType"": ""default"",
+                    ""$ref"": ""#/definitions/simpleType""
+                },
+                ""proofOfDateOfBirth"": {
+                    ""bioAttributes"": [],
+                    ""fieldCategory"": ""pvt"",
+                    ""format"": ""none"",
+                    ""fieldType"": ""default"",
+                    ""$ref"": ""#/definitions/documentType""
+                },
+                ""addressLine1"": {
+                    ""bioAttributes"": [],
+                    ""validators"": [
+                        {
+                            ""validator"": ""^(?=.{0,50}$).*"",
+                            ""arguments"": [],
+                            ""type"": ""regex""
+                        }
+                    ],
+                    ""fieldCategory"": ""pvt"",
+                    ""format"": ""none"",
+                    ""fieldType"": ""default"",
+                    ""$ref"": ""#/definitions/simpleType""
+                },
+                ""addressLine2"": {
+                    ""bioAttributes"": [],
+                    ""validators"": [
+                        {
+                            ""validator"": ""^(?=.{3,50}$).*"",
+                            ""arguments"": [],
+                            ""type"": ""regex""
+                        }
+                    ],
+                    ""fieldCategory"": ""pvt"",
+                    ""format"": ""none"",
+                    ""fieldType"": ""default"",
+                    ""$ref"": ""#/definitions/simpleType""
+                },
+                ""addressLine3"": {
+                    ""bioAttributes"": [],
+                    ""validators"": [
+                        {
+                            ""validator"": ""^(?=.{3,50}$).*"",
+                            ""arguments"": [],
+                            ""type"": ""regex""
+                        }
+                    ],
+                    ""fieldCategory"": ""pvt"",
+                    ""format"": ""none"",
+                    ""fieldType"": ""default"",
+                    ""$ref"": ""#/definitions/simpleType""
+                },
+                ""email"": {
+                    ""bioAttributes"": [],
+                    ""validators"": [
+                        {
+                            ""validator"": ""^[A-Za-z0-9_\\-]+(\\.[A-Za-z0-9_]+)*@[A-Za-z0-9_-]+(\\.[A-Za-z0-9_]+)*(\\.[a-zA-Z]{2,})$"",
+                            ""arguments"": [],
+                            ""type"": ""regex""
+                        }
+                    ],
+                    ""fieldCategory"": ""pvt"",
+                    ""format"": ""none"",
+                    ""type"": ""string"",
+                    ""fieldType"": ""default""
+                },
+                ""introducerRID"": {
+                    ""bioAttributes"": [],
+                    ""fieldCategory"": ""evidence"",
+                    ""format"": ""none"",
+                    ""type"": ""string"",
+                    ""fieldType"": ""default""
+                },
+                ""introducerBiometrics"": {
+                    ""bioAttributes"": [
+                        ""leftEye"",
+                        ""rightEye"",
+                        ""rightIndex"",
+                        ""rightLittle"",
+                        ""rightRing"",
+                        ""rightMiddle"",
+                        ""leftIndex"",
+                        ""leftLittle"",
+                        ""leftRing"",
+                        ""leftMiddle"",
+                        ""leftThumb"",
+                        ""rightThumb"",
+                        ""face""
+                    ],
+                    ""fieldCategory"": ""pvt"",
+                    ""format"": ""none"",
+                    ""fieldType"": ""default"",
+                    ""$ref"": ""#/definitions/biometricsType""
+                },
+                ""firstName"": {
+                    ""bioAttributes"": [],
+                    ""validators"": [
+                        {
+                            ""validator"": ""^(?=.{3,50}$).*"",
+                            ""arguments"": [],
+                            ""type"": ""regex""
+                        }
+                    ],
+                    ""fieldCategory"": ""pvt"",
+                    ""format"": ""none"",
+                    ""fieldType"": ""default"",
+                    ""$ref"": ""#/definitions/simpleType""
+                },
+                ""lastName"": {
+                    ""bioAttributes"": [],
+                    ""validators"": [
+                        {
+                            ""validator"": ""^(?=.{3,50}$).*"",
+                            ""arguments"": [],
+                            ""type"": ""regex""
+                        }
+                    ],
+                    ""fieldCategory"": ""pvt"",
+                    ""format"": ""none"",
+                    ""fieldType"": ""default"",
+                    ""$ref"": ""#/definitions/simpleType""
+                },
+                ""dateOfBirth"": {
+                    ""bioAttributes"": [],
+                    ""validators"": [
+                        {
+                            ""validator"": ""^(1869|18[7-9][0-9]|19[0-9][0-9]|20[0-9][0-9])/([0][1-9]|1[0-2])/([0][1-9]|[1-2][0-9]|3[01])$"",
+                            ""arguments"": [],
+                            ""type"": ""regex""
+                        }
+                    ],
+                    ""fieldCategory"": ""pvt"",
+                    ""format"": ""none"",
+                    ""type"": ""string"",
+                    ""fieldType"": ""default""
+                },
+                ""introducerUIN"": {
+                    ""bioAttributes"": [],
+                    ""fieldCategory"": ""evidence"",
+                    ""format"": ""none"",
+                    ""type"": ""string"",
+                    ""fieldType"": ""default""
+                },
+                ""proofOfIdentity"": {
+                    ""bioAttributes"": [],
+                    ""fieldCategory"": ""pvt"",
+                    ""format"": ""none"",
+                    ""fieldType"": ""default"",
+                    ""$ref"": ""#/definitions/documentType""
+                },
+                ""IDSchemaVersion"": {
+                    ""bioAttributes"": [],
+                    ""fieldCategory"": ""none"",
+                    ""format"": ""none"",
+                    ""type"": ""number"",
+                    ""fieldType"": ""default"",
+                    ""minimum"": 0
+                },
+                ""proofOfException"": {
+                    ""bioAttributes"": [],
+                    ""fieldCategory"": ""evidence"",
+                    ""format"": ""none"",
+                    ""fieldType"": ""default"",
+                    ""$ref"": ""#/definitions/documentType""
+                },
+                ""phone"": {
+                    ""bioAttributes"": [],
+                    ""validators"": [
+                        {
+                            ""validator"": ""^[+]*([0-9]{1})([0-9]{9})$"",
+                            ""arguments"": [],
+                            ""type"": ""regex""
+                        }
+                    ],
+                    ""fieldCategory"": ""pvt"",
+                    ""format"": ""none"",
+                    ""type"": ""string"",
+                    ""fieldType"": ""default""
+                },
+                ""introducerName"": {
+                    ""bioAttributes"": [],
+                    ""fieldCategory"": ""evidence"",
+                    ""format"": ""none"",
+                    ""fieldType"": ""default"",
+                    ""$ref"": ""#/definitions/simpleType""
+                },
+                ""UIN"": {
+                    ""bioAttributes"": [],
+                    ""fieldCategory"": ""none"",
+                    ""format"": ""none"",
+                    ""type"": ""string"",
+                    ""fieldType"": ""default""
+                },
+                ""preferredLang"": {
+                    ""bioAttributes"": [],
+                    ""fieldCategory"": ""pvt"",
+                    ""format"": ""none"",
+                    ""type"": ""string"",
+                    ""fieldType"": ""dynamic""
+                }
+            }
+        }
+    }
+}",PUBLISHED,False,2024-04-19 13:26:25.003,eng,True,service-account-mosip-reg-client,2024-04-19 13:22:25.069198,service-account-mosip-reg-client,2024-04-19 13:23:55.986601,False,
+627af12c-6585-4620-a2c8-ece51ccde959,0.000,ID Schema,Add AddressLine4,"{
+    ""$schema"": ""http://json-schema.org/draft-07/schema#"",
+    ""description"": ""MOSIP Sample identity"",
+    ""additionalProperties"": false,
+    ""title"": ""MOSIP identity"",
+    ""type"": ""object"",
+    ""definitions"": {
+        ""simpleType"": {
+            ""uniqueItems"": true,
+            ""additionalItems"": false,
+            ""type"": ""array"",
+            ""items"": {
+                ""additionalProperties"": false,
+                ""type"": ""object"",
+                ""required"": [
+                    ""language"",
+                    ""value""
+                ],
+                ""properties"": {
+                    ""language"": {
+                        ""type"": ""string""
+                    },
+                    ""value"": {
+                        ""type"": ""string""
+                    }
+                }
+            }
+        },
+        ""documentType"": {
+            ""additionalProperties"": false,
+            ""type"": ""object"",
+            ""properties"": {
+                ""format"": {
+                    ""type"": ""string""
+                },
+                ""type"": {
+                    ""type"": ""string""
+                },
+                ""value"": {
+                    ""type"": ""string""
+                },
+                ""refNumber"": {
+                    ""type"": [
+                        ""string"",
+                        ""null""
+                    ]
+                }
+            }
+        },
+        ""biometricsType"": {
+            ""additionalProperties"": false,
+            ""type"": ""object"",
+            ""properties"": {
+                ""format"": {
+                    ""type"": ""string""
+                },
+                ""version"": {
+                    ""type"": ""number"",
+                    ""minimum"": 0
+                },
+                ""value"": {
+                    ""type"": ""string""
+                }
+            }
+        }
+    },
+    ""properties"": {
+        ""identity"": {
+            ""additionalProperties"": false,
+            ""type"": ""object"",
+            ""required"": [
+                ""IDSchemaVersion"",
+                ""firstName"",
+                ""lastName"",
+                ""gender"",
+                ""dateOfBirth"",
+                ""addressLine1"",
+                ""addressLine2"",
+                ""phone"",
+                ""city"",
+                ""state"",
+                ""postalCode"",
+                ""individualBiometrics""
+            ],
+            ""properties"": {
+                ""proofOfAddress"": {
+                    ""bioAttributes"": [],
+                    ""fieldCategory"": ""pvt"",
+                    ""format"": ""none"",
+                    ""fieldType"": ""default"",
+                    ""$ref"": ""#/definitions/documentType""
+                },
+                ""gender"": {
+                    ""bioAttributes"": [],
+                    ""fieldCategory"": ""pvt"",
+                    ""format"": """",
+                    ""fieldType"": ""default"",
+                    ""$ref"": ""#/definitions/simpleType""
+                },
+                ""city"": {
+                    ""bioAttributes"": [],
+                    ""validators"": [
+                        {
+                            ""validator"": ""^(?=.{0,50}$).*"",
+                            ""arguments"": [],
+                            ""type"": ""regex""
+                        }
+                    ],
+                    ""fieldCategory"": ""pvt"",
+                    ""format"": ""none"",
+                    ""fieldType"": ""default"",
+                    ""$ref"": ""#/definitions/simpleType""
+                },
+                ""postalCode"": {
+                    ""bioAttributes"": [],
+                    ""validators"": [
+                        {
+                            ""validator"": ""^(?=.{0,6}$).*"",
+                            ""arguments"": [],
+                            ""type"": ""regex""
+                        }
+                    ],
+                    ""fieldCategory"": ""pvt"",
+                    ""format"": ""none"",
+                    ""fieldType"": ""default"",
+                    ""type"": ""string""
+                },
+                ""proofOfException-1"": {
+                    ""bioAttributes"": [],
+                    ""fieldCategory"": ""evidence"",
+                    ""format"": ""none"",
+                    ""fieldType"": ""default"",
+                    ""$ref"": ""#/definitions/documentType""
+                },
+                ""referenceIdentityNumber"": {
+                    ""bioAttributes"": [],
+                    ""validators"": [
+                        {
+                            ""validator"": ""^([0-9]{10,30})$"",
+                            ""arguments"": [],
+                            ""type"": ""regex""
+                        }
+                    ],
+                    ""fieldCategory"": ""pvt"",
+                    ""format"": ""kyc"",
+                    ""type"": ""string"",
+                    ""fieldType"": ""default""
+                },
+				""proofOfConsent"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/documentType""
+				},
+				""proofOfRelationship"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/documentType""
+				},
+                ""individualBiometrics"": {
+                    ""bioAttributes"": [
+                        ""leftEye"",
+                        ""rightEye"",
+                        ""rightIndex"",
+                        ""rightLittle"",
+                        ""rightRing"",
+                        ""rightMiddle"",
+                        ""leftIndex"",
+                        ""leftLittle"",
+                        ""leftRing"",
+                        ""leftMiddle"",
+                        ""leftThumb"",
+                        ""rightThumb"",
+                        ""face""
+                    ],
+                    ""fieldCategory"": ""pvt"",
+                    ""format"": ""none"",
+                    ""fieldType"": ""default"",
+                    ""$ref"": ""#/definitions/biometricsType""
+                },
+                ""state"": {
+                    ""bioAttributes"": [],
+                    ""validators"": [
+                        {
+                            ""validator"": ""^(?=.{0,50}$).*"",
+                            ""arguments"": [],
+                            ""type"": ""regex""
+                        }
+                    ],
+                    ""fieldCategory"": ""pvt"",
+                    ""format"": ""none"",
+                    ""fieldType"": ""default"",
+                    ""$ref"": ""#/definitions/simpleType""
+                },
+                ""proofOfDateOfBirth"": {
+                    ""bioAttributes"": [],
+                    ""fieldCategory"": ""pvt"",
+                    ""format"": ""none"",
+                    ""fieldType"": ""default"",
+                    ""$ref"": ""#/definitions/documentType""
+                },
+                ""addressLine1"": {
+                    ""bioAttributes"": [],
+                    ""validators"": [
+                        {
+                            ""validator"": ""^(?=.{0,50}$).*"",
+                            ""arguments"": [],
+                            ""type"": ""regex""
+                        }
+                    ],
+                    ""fieldCategory"": ""pvt"",
+                    ""format"": ""none"",
+                    ""fieldType"": ""default"",
+                    ""$ref"": ""#/definitions/simpleType""
+                },
+                ""addressLine2"": {
+                    ""bioAttributes"": [],
+                    ""validators"": [
+                        {
+                            ""validator"": ""^(?=.{3,50}$).*"",
+                            ""arguments"": [],
+                            ""type"": ""regex""
+                        }
+                    ],
+                    ""fieldCategory"": ""pvt"",
+                    ""format"": ""none"",
+                    ""fieldType"": ""default"",
+                    ""$ref"": ""#/definitions/simpleType""
+                },
+                ""addressLine3"": {
+                    ""bioAttributes"": [],
+                    ""validators"": [
+                        {
+                            ""validator"": ""^(?=.{3,50}$).*"",
+                            ""arguments"": [],
+                            ""type"": ""regex""
+                        }
+                    ],
+                    ""fieldCategory"": ""pvt"",
+                    ""format"": ""none"",
+                    ""fieldType"": ""default"",
+                    ""$ref"": ""#/definitions/simpleType""
+                },
+       ""addressLine4"": {
+                    ""bioAttributes"": [],
+                    ""validators"": [
+                        {
+                            ""validator"": ""^(?=.{3,5}$).*"",
+                            ""arguments"": [],
+                            ""type"": ""regex""
+                        }
+                    ],
+                    ""fieldCategory"": ""pvt"",
+                    ""format"": ""none"",
+                    ""fieldType"": ""default"",
+                    ""$ref"": ""#/definitions/simpleType""
+                },
+             ""email"": {
+                    ""bioAttributes"": [],
+                    ""validators"": [
+                        {
+                            ""validator"": ""^[A-Za-z0-9_\\-]+(\\.[A-Za-z0-9_]+)*@[A-Za-z0-9_-]+(\\.[A-Za-z0-9_]+)*(\\.[a-zA-Z]{2,})$"",
+                            ""arguments"": [],
+                            ""type"": ""regex""
+                        }
+                    ],
+                    ""fieldCategory"": ""pvt"",
+                    ""format"": ""none"",
+                    ""type"": ""string"",
+                    ""fieldType"": ""default""
+                },
+                ""introducerRID"": {
+                    ""bioAttributes"": [],
+                    ""fieldCategory"": ""evidence"",
+                    ""format"": ""none"",
+                    ""type"": ""string"",
+                    ""fieldType"": ""default""
+                },
+                ""introducerBiometrics"": {
+                    ""bioAttributes"": [
+                        ""leftEye"",
+                        ""rightEye"",
+                        ""rightIndex"",
+                        ""rightLittle"",
+                        ""rightRing"",
+                        ""rightMiddle"",
+                        ""leftIndex"",
+                        ""leftLittle"",
+                        ""leftRing"",
+                        ""leftMiddle"",
+                        ""leftThumb"",
+                        ""rightThumb"",
+                        ""face""
+                    ],
+                    ""fieldCategory"": ""pvt"",
+                    ""format"": ""none"",
+                    ""fieldType"": ""default"",
+                    ""$ref"": ""#/definitions/biometricsType""
+                },
+                ""firstName"": {
+                    ""bioAttributes"": [],
+                    ""validators"": [
+                        {
+                            ""validator"": ""^(?=.{3,50}$).*"",
+                            ""arguments"": [],
+                            ""type"": ""regex""
+                        }
+                    ],
+                    ""fieldCategory"": ""pvt"",
+                    ""format"": ""none"",
+                    ""fieldType"": ""default"",
+                    ""$ref"": ""#/definitions/simpleType""
+                },
+                ""lastName"": {
+                    ""bioAttributes"": [],
+                    ""validators"": [
+                        {
+                            ""validator"": ""^(?=.{3,50}$).*"",
+                            ""arguments"": [],
+                            ""type"": ""regex""
+                        }
+                    ],
+                    ""fieldCategory"": ""pvt"",
+                    ""format"": ""none"",
+                    ""fieldType"": ""default"",
+                    ""$ref"": ""#/definitions/simpleType""
+                },
+                ""dateOfBirth"": {
+                    ""bioAttributes"": [],
+                    ""validators"": [
+                        {
+                            ""validator"": ""^(1869|18[7-9][0-9]|19[0-9][0-9]|20[0-9][0-9])/([0][1-9]|1[0-2])/([0][1-9]|[1-2][0-9]|3[01])$"",
+                            ""arguments"": [],
+                            ""type"": ""regex""
+                        }
+                    ],
+                    ""fieldCategory"": ""pvt"",
+                    ""format"": ""none"",
+                    ""type"": ""string"",
+                    ""fieldType"": ""default""
+                },
+                ""introducerUIN"": {
+                    ""bioAttributes"": [],
+                    ""fieldCategory"": ""evidence"",
+                    ""format"": ""none"",
+                    ""type"": ""string"",
+                    ""fieldType"": ""default""
+                },
+                ""proofOfIdentity"": {
+                    ""bioAttributes"": [],
+                    ""fieldCategory"": ""pvt"",
+                    ""format"": ""none"",
+                    ""fieldType"": ""default"",
+                    ""$ref"": ""#/definitions/documentType""
+                },
+                ""IDSchemaVersion"": {
+                    ""bioAttributes"": [],
+                    ""fieldCategory"": ""none"",
+                    ""format"": ""none"",
+                    ""type"": ""number"",
+                    ""fieldType"": ""default"",
+                    ""minimum"": 0
+                },
+                ""proofOfException"": {
+                    ""bioAttributes"": [],
+                    ""fieldCategory"": ""evidence"",
+                    ""format"": ""none"",
+                    ""fieldType"": ""default"",
+                    ""$ref"": ""#/definitions/documentType""
+                },
+                ""phone"": {
+                    ""bioAttributes"": [],
+                    ""validators"": [
+                        {
+                            ""validator"": ""^[+]*([0-9]{1})([0-9]{9})$"",
+                            ""arguments"": [],
+                            ""type"": ""regex""
+                        }
+                    ],
+                    ""fieldCategory"": ""pvt"",
+                    ""format"": ""none"",
+                    ""type"": ""string"",
+                    ""fieldType"": ""default""
+                },
+                ""introducerName"": {
+                    ""bioAttributes"": [],
+                    ""fieldCategory"": ""evidence"",
+                    ""format"": ""none"",
+                    ""fieldType"": ""default"",
+                    ""$ref"": ""#/definitions/simpleType""
+                },
+                ""UIN"": {
+                    ""bioAttributes"": [],
+                    ""fieldCategory"": ""none"",
+                    ""format"": ""none"",
+                    ""type"": ""string"",
+                    ""fieldType"": ""default""
+                },
+                ""preferredLang"": {
+                    ""bioAttributes"": [],
+                    ""fieldCategory"": ""pvt"",
+                    ""format"": ""none"",
+                    ""type"": ""string"",
+                    ""fieldType"": ""dynamic""
+                }
+            }
+        }
+    }
+}",DRAFT,False,,eng,False,service-account-mosip-reg-client,2024-05-14 11:42:25.660354,,,False,
+8ba44859-4362-4d24-a45d-777b40f02b64,0.300,ID Schema,Add AddressLine4,"{
+	""$schema"": ""http://json-schema.org/draft-07/schema#"",
+	""description"": ""MOSIP Sample identity"",
+	""additionalProperties"": false,
+	""title"": ""MOSIP identity"",
+	""type"": ""object"",
+	""definitions"": {
+		""simpleType"": {
+			""uniqueItems"": true,
+			""additionalItems"": false,
+			""type"": ""array"",
+			""items"": {
+				""additionalProperties"": false,
+				""type"": ""object"",
+				""required"": [
+					""language"",
+					""value""
+				],
+				""properties"": {
+					""language"": {
+						""type"": ""string""
+					},
+					""value"": {
+						""type"": ""string""
+					}
+				}
+			}
+		},
+		""documentType"": {
+			""additionalProperties"": false,
+			""type"": ""object"",
+			""properties"": {
+				""format"": {
+					""type"": ""string""
+				},
+				""type"": {
+					""type"": ""string""
+				},
+				""value"": {
+					""type"": ""string""
+				},
+				""refNumber"": {
+					""type"": [
+						""string"",
+						""null""
+					]
+				}
+			}
+		},
+		""biometricsType"": {
+			""additionalProperties"": false,
+			""type"": ""object"",
+			""properties"": {
+				""format"": {
+					""type"": ""string""
+				},
+				""version"": {
+					""type"": ""number"",
+					""minimum"": 0
+				},
+				""value"": {
+					""type"": ""string""
+				}
+			}
+		},
+		""hashType"": {
+			""additionalProperties"": false,
+			""type"": ""object"",
+			""properties"": {
+				""hash"": {
+					""type"": ""string""
+				},
+				""salt"": {
+					""type"": ""string""
+				}
+			}
+		}
+	},
+	""properties"": {
+		""identity"": {
+			""additionalProperties"": false,
+			""type"": ""object"",
+			""required"": [
+				""IDSchemaVersion"",
+				""firstName"",
+				""lastName"",
+				""gender"",
+				""dateOfBirth"",
+				""addressLine1"",
+				""addressLine2"",
+				""city"",
+				""state"",
+				""postalCode"",
+				""individualBiometrics""
+			],
+			""properties"": {
+				""proofOfAddress"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/documentType""
+				},
+				""gender"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": """",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/simpleType""
+				},
+				""city"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^(?=.{0,50}$).*"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/simpleType""
+				},
+				""postalCode"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^(?=.{0,6}$).*"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""type"": ""string""
+				},
+				""proofOfException-1"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""evidence"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/documentType""
+				},
+				""referenceIdentityNumber"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^([0-9]{10,30})$"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""kyc"",
+					""type"": ""string"",
+					""fieldType"": ""default""
+				},
+				""proofOfConsent"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/documentType""
+				},
+				""proofOfRelationship"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/documentType""
+				},
+				""individualBiometrics"": {
+					""bioAttributes"": [
+						""leftEye"",
+						""rightEye"",
+						""rightIndex"",
+						""rightLittle"",
+						""rightRing"",
+						""rightMiddle"",
+						""leftIndex"",
+						""leftLittle"",
+						""leftRing"",
+						""leftMiddle"",
+						""leftThumb"",
+						""rightThumb"",
+						""face""
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/biometricsType""
+				},
+				""state"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^(?=.{0,50}$).*"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/simpleType""
+				},
+				""proofOfDateOfBirth"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/documentType""
+				},
+				""addressLine1"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^(?=.{0,50}$).*"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/simpleType""
+				},
+				""addressLine2"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^(?=.{3,50}$).*"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/simpleType""
+				},
+				""addressLine3"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^(?=.{3,50}$).*"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""optional"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/simpleType""
+				},
+				""addressLine4"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^(?=.{3,5}$).*"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""evidence"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/simpleType""
+				},
+				""email"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^[A-Za-z0-9_\\-]+(\\.[A-Za-z0-9_]+)*@[A-Za-z0-9_-]+(\\.[A-Za-z0-9_]+)*(\\.[a-zA-Z]{2,})$"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default""
+				},
+				""nationalId"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^[0-9]{12}$"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default""
+				},
+				""phone"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^[+]*([0-9]{1})([0-9]{9})$"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default""
+				},
+				""introducerInfoToken"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""evidence"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/simpleType""
+				},
+				""deathDeclared"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^(yes|no)$"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default""
+				},
+				""dateOfDeath"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^(1819|18[7-9][0-9]|19[0-9][0-9]|20[0-9][0-9])/([0][1-9]|1[0-2])/([0][1-9]|[1-2][0-9]|3[01])$"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default""
+				},
+				""deceasedInformer"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""evidence"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default""
+				},
+				""deceasedDeclarationDate"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^(1869|18[7-9][0-9]|19[0-9][0-9]|20[0-9][0-9])/([0][1-9]|1[0-2])/([0][1-9]|[1-2][0-9]|3[01])$"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default""
+				},
+				""declaredAsDeceased"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^(Y|N)$"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default""
+				},
+				""typeOfDeath"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default""
+				},
+				""passport"": {
+					""bioAttributes"": [],
+					""validators"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default"",
+					""handle"": true
+				},
+				""brnNumber"": {
+					""bioAttributes"": [],
+					""validators"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default"",
+					""handle"": true
+				},
+				""whatsappNumber"": {
+					""bioAttributes"": [],
+					""validators"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default""
+				},
+				""residenceStatus"": {
+					""bioAttributes"": [],
+					""validators"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""dynamic""
+				},
+				""residentPlaceOfBirth"": {
+					""bioAttributes"": [],
+					""validators"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""dynamic"",
+					""$ref"": ""#/definitions/simpleType""
+				},
+				""foreignerPlaceOfBirth"": {
+					""bioAttributes"": [],
+					""validators"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/simpleType""
+				},
+				""isVerified"": {
+					""bioAttributes"": [],
+					""validators"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""type"": ""string""
+				},
+				""updatedAt"": {
+					""bioAttributes"": [],
+					""validators"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""type"": ""number""
+				},
+				""selectedHandles"": {
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""type"": ""array"",
+					""items"": {
+						""type"": ""string""
+					},
+					""fieldType"": ""default""
+				},
+				""introducerRID"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""evidence"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default""
+				},
+				""introducerBiometrics"": {
+					""bioAttributes"": [
+						""leftEye"",
+						""rightEye"",
+						""rightIndex"",
+						""rightLittle"",
+						""rightRing"",
+						""rightMiddle"",
+						""leftIndex"",
+						""leftLittle"",
+						""leftRing"",
+						""leftMiddle"",
+						""leftThumb"",
+						""rightThumb"",
+						""face""
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/biometricsType""
+				},
+				""individualAuthBiometrics"": {
+					""bioAttributes"": [
+						""leftEye"",
+						""rightEye"",
+						""rightIndex"",
+						""rightLittle"",
+						""rightRing"",
+						""rightMiddle"",
+						""leftIndex"",
+						""leftLittle"",
+						""leftRing"",
+						""leftMiddle"",
+						""leftThumb"",
+						""rightThumb"",
+						""face""
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/biometricsType""
+				},
+				""firstName"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^(?=.{3,50}$).*"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/simpleType""
+				},
+				""lastName"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^(?=.{3,50}$).*"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/simpleType""
+				},
+				""dateOfBirth"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^(1869|18[7-9][0-9]|19[0-9][0-9]|20[0-9][0-9])/([0][1-9]|1[0-2])/([0][1-9]|[1-2][0-9]|3[01])$"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default""
+				},
+				""introducerUIN"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""evidence"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default""
+				},
+				""proofOfIdentity"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/documentType""
+				},
+				""IDSchemaVersion"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""none"",
+					""format"": ""none"",
+					""type"": ""number"",
+					""fieldType"": ""default"",
+					""minimum"": 0
+				},
+				""proofOfException"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""evidence"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/documentType""
+				},
+				""introducerName"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""evidence"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/simpleType""
+				},
+				""UIN"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""none"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default""
+				},
+				""preferredLang"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""dynamic""
+				},
+				""packetCreatedOn"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default""
+				}
+			}
+		}
+	}
+}",PUBLISHED,False,2024-05-14 11:59:09.666,eng,True,service-account-mosip-reg-client,2024-05-14 11:54:09.34138,service-account-mosip-reg-client,2024-05-14 11:58:44.444957,False,
+b0efb125-964b-473a-8def-111a2413f0cf,0.000,ID Schema,AddressLine,"{
+	""$schema"": ""http://json-schema.org/draft-07/schema#"",
+	""description"": ""MOSIP Sample identity"",
+	""additionalProperties"": false,
+	""title"": ""MOSIP identity"",
+	""type"": ""object"",
+	""definitions"": {
+		""simpleType"": {
+			""uniqueItems"": true,
+			""additionalItems"": false,
+			""type"": ""array"",
+			""items"": {
+				""additionalProperties"": false,
+				""type"": ""object"",
+				""required"": [
+					""language"",
+					""value""
+				],
+				""properties"": {
+					""language"": {
+						""type"": ""string""
+					},
+					""value"": {
+						""type"": ""string""
+					}
+				}
+			}
+		},
+		""documentType"": {
+			""additionalProperties"": false,
+			""type"": ""object"",
+			""properties"": {
+				""format"": {
+					""type"": ""string""
+				},
+				""type"": {
+					""type"": ""string""
+				},
+				""value"": {
+					""type"": ""string""
+				},
+				""refNumber"": {
+					""type"": [
+						""string"",
+						""null""
+					]
+				}
+			}
+		},
+		""biometricsType"": {
+			""additionalProperties"": false,
+			""type"": ""object"",
+			""properties"": {
+				""format"": {
+					""type"": ""string""
+				},
+				""version"": {
+					""type"": ""number"",
+					""minimum"": 0
+				},
+				""value"": {
+					""type"": ""string""
+				}
+			}
+		},
+		""hashType"": {
+			""additionalProperties"": false,
+			""type"": ""object"",
+			""properties"": {
+				""hash"": {
+					""type"": ""string""
+				},
+				""salt"": {
+					""type"": ""string""
+				}
+			}
+		}
+	},
+	""properties"": {
+		""identity"": {
+			""additionalProperties"": false,
+			""type"": ""object"",
+			""required"": [
+				""IDSchemaVersion"",
+				""firstName"",
+				""lastName"",
+				""gender"",
+				""dateOfBirth"",
+				""addressLine1"",
+				""addressLine2"",
+				""city"",
+				""state"",
+				""postalCode"",
+				""individualBiometrics"",
+				""phone"",
+				""email""
+			],
+			""properties"": {
+				""proofOfAddress"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/documentType""
+				},
+				""gender"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": """",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/simpleType""
+				},
+				""city"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^(?=.{0,50}$).*"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/simpleType""
+				},
+				""postalCode"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^(?=.{0,6}$).*"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""type"": ""string""
+				},
+				""proofOfException-1"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""evidence"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/documentType""
+				},
+				""referenceIdentityNumber"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^([0-9]{10,30})$"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""kyc"",
+					""type"": ""string"",
+					""fieldType"": ""default""
+				},
+				""proofOfConsent"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/documentType""
+				},
+				""proofOfRelationship"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/documentType""
+				},
+				""individualBiometrics"": {
+					""bioAttributes"": [
+						""leftEye"",
+						""rightEye"",
+						""rightIndex"",
+						""rightLittle"",
+						""rightRing"",
+						""rightMiddle"",
+						""leftIndex"",
+						""leftLittle"",
+						""leftRing"",
+						""leftMiddle"",
+						""leftThumb"",
+						""rightThumb"",
+						""face""
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/biometricsType""
+				},
+				""state"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^(?=.{0,50}$).*"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/simpleType""
+				},
+				""proofOfDateOfBirth"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/documentType""
+				},
+				""addressLine1"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^(?=.{0,50}$).*"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/simpleType""
+				},
+				""addressLine2"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^(?=.{3,50}$).*"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/simpleType""
+				},
+				""addressLine3"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^(?=.{3,50}$).*"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/simpleType""
+				},
+				""addressLine4"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^(?=.{3,5}$).*"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/simpleType""
+				},
+				""email"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^[A-Za-z0-9_\\-]+(\\.[A-Za-z0-9_]+)*@[A-Za-z0-9_-]+(\\.[A-Za-z0-9_]+)*(\\.[a-zA-Z]{2,})$"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default""
+				},
+				""phone"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^[+]*([0-9]{1})([0-9]{9})$"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default""
+				},
+				""introducerInfoToken"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""evidence"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/simpleType""
+				},
+				""deathDeclared"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^(yes|no)$"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default""
+				},
+				""dateOfDeath"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^(1819|18[7-9][0-9]|19[0-9][0-9]|20[0-9][0-9])/([0][1-9]|1[0-2])/([0][1-9]|[1-2][0-9]|3[01])$"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default""
+				},
+				""deceasedInformer"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""evidence"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default""
+				},
+				""deceasedDeclarationDate"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^(1869|18[7-9][0-9]|19[0-9][0-9]|20[0-9][0-9])/([0][1-9]|1[0-2])/([0][1-9]|[1-2][0-9]|3[01])$"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default""
+				},
+				""declaredAsDeceased"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^(Y|N)$"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default""
+				},
+				""typeOfDeath"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default""
+				},
+				""passport"": {
+					""bioAttributes"": [],
+					""validators"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default"",
+					""handle"": true
+				},
+				""brnNumber"": {
+					""bioAttributes"": [],
+					""validators"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default"",
+					""handle"": true
+				},
+				""phoneVerified"": {
+					""bioAttributes"": [],
+					""validators"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""type"": ""boolean""
+				},
+				""updatedAt"": {
+					""bioAttributes"": [],
+					""validators"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""type"": ""number""
+				},
+				""selectedHandles"": {
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""type"": ""array"",
+					""items"": {
+						""type"": ""string""
+					},
+					""fieldType"": ""default""
+				},
+				""introducerRID"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""evidence"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default""
+				},
+				""introducerBiometrics"": {
+					""bioAttributes"": [
+						""leftEye"",
+						""rightEye"",
+						""rightIndex"",
+						""rightLittle"",
+						""rightRing"",
+						""rightMiddle"",
+						""leftIndex"",
+						""leftLittle"",
+						""leftRing"",
+						""leftMiddle"",
+						""leftThumb"",
+						""rightThumb"",
+						""face""
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/biometricsType""
+				},
+				""individualAuthBiometrics"": {
+					""bioAttributes"": [
+						""leftEye"",
+						""rightEye"",
+						""rightIndex"",
+						""rightLittle"",
+						""rightRing"",
+						""rightMiddle"",
+						""leftIndex"",
+						""leftLittle"",
+						""leftRing"",
+						""leftMiddle"",
+						""leftThumb"",
+						""rightThumb"",
+						""face""
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/biometricsType""
+				},
+				""firstName"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^(?=.{3,50}$).*"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/simpleType""
+				},
+				""lastName"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^(?=.{3,50}$).*"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/simpleType""
+				},
+				""dateOfBirth"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^(1869|18[7-9][0-9]|19[0-9][0-9]|20[0-9][0-9])/([0][1-9]|1[0-2])/([0][1-9]|[1-2][0-9]|3[01])$"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default""
+				},
+				""introducerUIN"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""evidence"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default""
+				},
+				""proofOfIdentity"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/documentType""
+				},
+				""IDSchemaVersion"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""none"",
+					""format"": ""none"",
+					""type"": ""number"",
+					""fieldType"": ""default"",
+					""minimum"": 0
+				},
+				""proofOfException"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""evidence"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/documentType""
+				},
+				""introducerName"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""evidence"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/simpleType""
+				},
+				""UIN"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""none"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default""
+				},
+				""preferredLang"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""dynamic""
+				}
+			}
+		}
+	}
+}",DRAFT,False,,eng,False,service-account-mosip-reg-client,2025-05-27 11:49:56.514708,,,False,
+1002,0.100,Mosip Identity,Mosip Sample identity,"{
+	""$schema"": ""http://json-schema.org/draft-07/schema#"",
+	""description"": ""MOSIP Sample identity"",
+	""additionalProperties"": false,
+	""title"": ""MOSIP identity"",
+	""type"": ""object"",
+	""definitions"": {
+		""simpleType"": {
+			""uniqueItems"": true,
+			""additionalItems"": false,
+			""type"": ""array"",
+			""items"": {
+				""additionalProperties"": false,
+				""type"": ""object"",
+				""required"": [
+					""language"",
+					""value""
+				],
+				""properties"": {
+					""language"": {
+						""type"": ""string""
+					},
+					""value"": {
+						""type"": ""string""
+					}
+				}
+			}
+		},
+		""documentType"": {
+			""additionalProperties"": false,
+			""type"": ""object"",
+			""properties"": {
+				""format"": {
+					""type"": ""string""
+				},
+				""type"": {
+					""type"": ""string""
+				},
+				""value"": {
+					""type"": ""string""
+				},
+				""refNumber"": {
+					""type"": [
+						""string"",
+						""null""
+					]
+				}
+			}
+		},
+		""biometricsType"": {
+			""additionalProperties"": false,
+			""type"": ""object"",
+			""properties"": {
+				""format"": {
+					""type"": ""string""
+				},
+				""version"": {
+					""type"": ""number"",
+					""minimum"": 0
+				},
+				""value"": {
+					""type"": ""string""
+				}
+			}
+		},
+		""hashType"": {
+			""additionalProperties"": false,
+			""type"": ""object"",
+			""properties"": {
+				""hash"": {
+					""type"": ""string""
+				},
+				""salt"": {
+					""type"": ""string""
+				}
+			}
+		}
+	},
+	""properties"": {
+		""identity"": {
+			""additionalProperties"": false,
+			""type"": ""object"",
+			""required"": [
+				""IDSchemaVersion"",
+				""firstName"",
+				""lastName"",
+				""gender"",
+				""dateOfBirth"",
+				""addressLine1"",
+				""addressLine2"",
+				""city"",
+				""state"",
+				""postalCode"",
+				""individualBiometrics"",
+				""phone"",
+				""email""
+			],
+			""properties"": {
+				""proofOfAddress"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/documentType""
+				},
+				""gender"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": """",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/simpleType""
+				},
+				""city"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^(?=.{0,50}$).*"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/simpleType""
+				},
+				""postalCode"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^(?=.{0,6}$).*"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""type"": ""string""
+				},
+				""proofOfException-1"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""evidence"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/documentType""
+				},
+				""referenceIdentityNumber"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^([0-9]{10,30})$"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""kyc"",
+					""type"": ""string"",
+					""fieldType"": ""default""
+				},
+				""proofOfConsent"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/documentType""
+				},
+				""proofOfRelationship"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/documentType""
+				},
+				""individualBiometrics"": {
+					""bioAttributes"": [
+						""leftEye"",
+						""rightEye"",
+						""rightIndex"",
+						""rightLittle"",
+						""rightRing"",
+						""rightMiddle"",
+						""leftIndex"",
+						""leftLittle"",
+						""leftRing"",
+						""leftMiddle"",
+						""leftThumb"",
+						""rightThumb"",
+						""face""
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/biometricsType""
+				},
+				""state"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^(?=.{0,50}$).*"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/simpleType""
+				},
+				""proofOfDateOfBirth"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/documentType""
+				},
+				""addressLine1"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^(?=.{0,50}$).*"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/simpleType""
+				},
+				""addressLine2"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^(?=.{3,50}$).*"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/simpleType""
+				},
+				""addressLine3"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^(?=.{3,50}$).*"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""optional"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/simpleType""
+				},
+				""addressLine4"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^(?=.{3,5}$).*"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""evidence"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/simpleType""
+				},
+				""email"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^[A-Za-z0-9_\\-]+(\\.[A-Za-z0-9_]+)*@[A-Za-z0-9_-]+(\\.[A-Za-z0-9_]+)*(\\.[a-zA-Z]{2,})$"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default""
+				},
+				""nationalId"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^[0-9]{12}$"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default""
+				},
+				""phone"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^[+]*([0-9]{1})([0-9]{9})$"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default""
+				},
+				""introducerInfoToken"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""evidence"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/simpleType""
+				},
+				""deathDeclared"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^(yes|no)$"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default""
+				},
+				""dateOfDeath"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^(1819|18[7-9][0-9]|19[0-9][0-9]|20[0-9][0-9])/([0][1-9]|1[0-2])/([0][1-9]|[1-2][0-9]|3[01])$"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default""
+				},
+				""deceasedInformer"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""evidence"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default""
+				},
+				""deceasedDeclarationDate"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^(1869|18[7-9][0-9]|19[0-9][0-9]|20[0-9][0-9])/([0][1-9]|1[0-2])/([0][1-9]|[1-2][0-9]|3[01])$"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default""
+				},
+				""declaredAsDeceased"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^(Y|N)$"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default""
+				},
+				""typeOfDeath"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default""
+				},
+				""passport"": {
+					""bioAttributes"": [],
+					""validators"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default"",
+					""handle"": true
+				},
+				""brnNumber"": {
+					""bioAttributes"": [],
+					""validators"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default"",
+					""handle"": true
+				},
+				""residenceStatus"": {
+					""bioAttributes"": [],
+					""validators"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""dynamic""
+				},
+				""residentPlaceOfBirth"": {
+					""bioAttributes"": [],
+					""validators"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""dynamic"",
+					""$ref"": ""#/definitions/simpleType""
+				},
+				""foreignerPlaceOfBirth"": {
+					""bioAttributes"": [],
+					""validators"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/simpleType""
+				},
+				""isVerified"": {
+					""bioAttributes"": [],
+					""validators"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""type"": ""string""
+				},
+				""updatedAt"": {
+					""bioAttributes"": [],
+					""validators"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""type"": ""number""
+				},
+				""selectedHandles"": {
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""type"": ""array"",
+					""items"": {
+						""type"": ""string""
+					},
+					""fieldType"": ""default""
+				},
+				""introducerRID"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""evidence"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default""
+				},
+				""introducerBiometrics"": {
+					""bioAttributes"": [
+						""leftEye"",
+						""rightEye"",
+						""rightIndex"",
+						""rightLittle"",
+						""rightRing"",
+						""rightMiddle"",
+						""leftIndex"",
+						""leftLittle"",
+						""leftRing"",
+						""leftMiddle"",
+						""leftThumb"",
+						""rightThumb"",
+						""face""
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/biometricsType""
+				},
+				""individualAuthBiometrics"": {
+					""bioAttributes"": [
+						""leftEye"",
+						""rightEye"",
+						""rightIndex"",
+						""rightLittle"",
+						""rightRing"",
+						""rightMiddle"",
+						""leftIndex"",
+						""leftLittle"",
+						""leftRing"",
+						""leftMiddle"",
+						""leftThumb"",
+						""rightThumb"",
+						""face""
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/biometricsType""
+				},
+				""firstName"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^(?=.{3,50}$).*"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/simpleType""
+				},
+				""lastName"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^(?=.{3,50}$).*"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/simpleType""
+				},
+				""dateOfBirth"": {
+					""bioAttributes"": [],
+					""validators"": [
+						{
+							""validator"": ""^(1869|18[7-9][0-9]|19[0-9][0-9]|20[0-9][0-9])/([0][1-9]|1[0-2])/([0][1-9]|[1-2][0-9]|3[01])$"",
+							""arguments"": [],
+							""type"": ""regex""
+						}
+					],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default""
+				},
+				""introducerUIN"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""evidence"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default""
+				},
+				""proofOfIdentity"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/documentType""
+				},
+				""IDSchemaVersion"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""none"",
+					""format"": ""none"",
+					""type"": ""number"",
+					""fieldType"": ""default"",
+					""minimum"": 0
+				},
+				""proofOfException"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""evidence"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/documentType""
+				},
+				""introducerName"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""evidence"",
+					""format"": ""none"",
+					""fieldType"": ""default"",
+					""$ref"": ""#/definitions/simpleType""
+				},
+				""UIN"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""none"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""default""
+				},
+				""preferredLang"": {
+					""bioAttributes"": [],
+					""fieldCategory"": ""pvt"",
+					""format"": ""none"",
+					""type"": ""string"",
+					""fieldType"": ""dynamic""
+				}
+			}
+		}
+	}
+}",PUBLISHED,False,2024-04-17 10:23:29.248535,eng,True,System,2024-04-17 10:23:28.922087,,,False,

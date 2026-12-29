@@ -107,7 +107,7 @@ printf '%s\n' 'EXIT SUCCESS'
 }
 
 if [[ "${DML_FLAG:-1}" == 1 ]]; then
-    # Validate all original CSV headers and count source records before loading.
+    # Validate all CSV headers and count logical source records before loading.
     declare -A expected_rows
     entries=0
     while IFS='|' read -r table columns; do
@@ -118,8 +118,22 @@ if [[ "${DML_FLAG:-1}" == 1 ]]; then
         header=${header#$'\xef\xbb\xbf'}
         header=${header%$'\r'}
         [[ "${header,,}" == "${columns,,}" ]] || { echo "Unexpected CSV header: $table" >&2; exit 1; }
-        # The original masterdata CSVs contain one logical record per physical line.
-        expected_rows[$table]=$(awk 'END { print NR-1 }' "dml/master-$table.csv")
+        # RFC-style CSV quoting: escaped quotes occur in pairs, and line breaks
+        # inside a quoted JSON field belong to the same logical record.
+        if ! expected_rows[$table]=$(LC_ALL=C awk '
+            NR == 1 { next }
+            {
+                quoted = (quoted + gsub(/"/, "")) % 2
+                if (!quoted) records++
+            }
+            END {
+                if (NR == 0 || quoted) exit 1
+                print records + 0
+            }
+        ' "dml/master-$table.csv"); then
+            echo "Malformed CSV or unclosed quoted field: $table" >&2
+            exit 1
+        fi
         ((entries+=1))
     done < seed_manifest.lst
     files=(dml/master-*.csv)
@@ -143,6 +157,21 @@ if [[ "${DML_FLAG:-1}" == 1 ]]; then
     done < seed_manifest.lst
     # Write PL/SQL directly: SQL*Plus PROMPT can strip trailing semicolons from spooled SQL.
     cat >> seed_verify.sql <<'SQL'
+  SELECT COUNT(*) INTO n FROM "master"."identity_schema"
+    WHERE "schema_json" IS NULL OR "schema_json" IS NOT JSON (STRICT);
+  IF n <> 0 THEN RAISE_APPLICATION_ERROR(-20009,'Invalid identity schema JSON'); END IF;
+  SELECT COUNT(*) INTO n FROM "master"."ui_spec"
+    WHERE "json_spec" IS NULL OR "json_spec" IS NOT JSON (STRICT);
+  IF n <> 0 THEN RAISE_APPLICATION_ERROR(-20010,'Invalid UI specification JSON'); END IF;
+  -- Preserve the source rows even when the export is missing referenced schemas.
+  SELECT COUNT(*) INTO n FROM "master"."ui_spec" u
+    WHERE NOT EXISTS (
+      SELECT 1 FROM "master"."identity_schema" s
+      WHERE s."id" = u."identity_schema_id" AND s."id_version" = u."identity_schema_version"
+    );
+  IF n <> 0 THEN
+    DBMS_OUTPUT.PUT_LINE('WARNING: ' || n || ' UI specifications reference identity schemas missing from the seed data.');
+  END IF;
 END;
 /
 PROMPT Refreshing masterdata materialized view...

@@ -1,4 +1,4 @@
--- Oracle SQL*Loader configuration for the original PostgreSQL masterdata CSVs.
+-- Oracle SQL*Loader configuration for the PostgreSQL masterdata CSVs.
 -- Run through the standalone Windows runner or deploy.sh in a temporary working directory.
 -- No seed values are embedded here. This script creates transient control files
 -- and an ordered manifest for the native loader.
@@ -72,18 +72,23 @@ DECLARE
         field_bytes := 64;
       ELSIF target_type = 'NUMBER' THEN
         field_bytes := 40;
+      ELSIF target_type = 'CLOB' THEN
+        -- Read JSON directly from the primary CSV, including embedded line breaks.
+        -- The 1 MiB field limit accommodates large JSON documents without
+        -- VARCHAR2 conversion or row-by-row SQL.
+        field_bytes := 1048576;
       ELSIF target_type NOT IN ('VARCHAR2', 'CHAR') THEN
         RAISE_APPLICATION_ERROR(-20005, 'Unsupported seed field type: ' || target_type);
       END IF;
       field := '"' || seed_column || '" CHAR(' || TO_CHAR(field_bytes, 'FM9999990') || ')';
       bind_name := ':\"' || seed_column || '\"';
-      IF seed_column IN ('is_active', 'is_deleted', 'is_permitted') THEN
+      IF target_type = 'BOOLEAN' THEN
         field := field || ' "TO_BOOLEAN(' || bind_name || ')"';
-      ELSIF seed_column IN ('cr_dtimes', 'upd_dtimes', 'del_dtimes') THEN
+      ELSIF target_type LIKE 'TIMESTAMP%' THEN
         field := field || ' "CASE WHEN ' || bind_name ||
                  ' = ''now()'' THEN LOCALTIMESTAMP(6) ELSE TO_TIMESTAMP(' ||
                  bind_name || ', ''YYYY-MM-DD HH24:MI:SS.FF'') END"';
-      ELSIF seed_column IN ('method_seq', 'priority') THEN
+      ELSIF seed_column IN ('method_seq', 'priority', 'id_version', 'version', 'identity_schema_version') THEN
         field := field || ' "TO_NUMBER(' || bind_name || ')"';
       END IF;
       IF comma_pos <> 0 OR use_deleted_default THEN
@@ -135,6 +140,9 @@ BEGIN
   seed('biometric_attribute', 'code,name,descr,bmtyp_code,lang_code,is_active,cr_by,cr_dtimes');
   seed('screen_detail', 'id,app_id,name,descr,lang_code,is_active,cr_by,cr_dtimes');
   seed('screen_authorization', 'screen_id,role_code,lang_code,is_permitted,is_active,cr_by,cr_dtimes');
+  -- Supplied PostgreSQL configuration export; identity schemas precede UI specs.
+  seed('identity_schema', 'id,id_version,title,description,schema_json,status_code,add_props,effective_from,lang_code,is_active,cr_by,cr_dtimes,upd_by,upd_dtimes,is_deleted,del_dtimes');
+  seed('ui_spec', 'id,version,domain,title,description,type,json_spec,identity_schema_id,identity_schema_version,effective_from,status_code,is_active,cr_by,cr_dtimes,upd_by,upd_dtimes,is_deleted,del_dtimes');
 
   DBMS_OUTPUT.PUT_LINE('SPOOL seed_manifest.lst REPLACE');
   FOR i IN 1 .. manifest.COUNT LOOP
